@@ -179,24 +179,30 @@ def build_pipeline():
     return Pipeline(stages=[type_indexer, type_encoder, assembler, lr])
 
 
-def evaluate_global(scored):
-    scored_count = scored.count()
-    if scored_count == 0:
-        raise ValueError("Scored evaluation dataset is empty. Increase --max-rows or inspect temporal split.")
+def _fraud_summary(include_brier=False):
+    positive = F.col("label") == 1.0
+    fields = [
+        F.count("*").alias("rows"),
+        F.count(F.when(positive, 1)).alias("positive"),
+        F.sum(F.when(positive, F.col("amount"))).alias("loss"),
+    ]
+    if include_brier:
+        fields.extend([
+            F.count(F.when(F.col("label") == 0.0, 1)).alias("negative"),
+            F.avg(F.pow(F.col("label") - F.col("score"), 2)).alias("brier"),
+        ])
+    return fields
 
-    label_counts = {float(r["label"]): int(r["count"]) for r in scored.groupBy("label").count().collect()}
 
+def _evaluate_global_with_summary(scored):
     scored_prob = scored.withColumn("score", vector_to_array("probability")[1])
-
-    brier = (
-        scored_prob.withColumn("sq_err", F.pow(F.col("label") - F.col("score"), 2))
-        .agg(F.avg("sq_err").alias("brier"))
-        .collect()[0]["brier"]
-    )
-
-    has_both_classes = label_counts.get(0.0, 0) > 0 and label_counts.get(1.0, 0) > 0
+    summary = scored_prob.agg(*_fraud_summary(include_brier=True)).first()
+    if not summary["rows"]:
+        raise ValueError("Scored evaluation dataset is empty. Increase --max-rows or inspect temporal split.")
+    brier = summary["brier"]
+    has_both_classes = summary["positive"] > 0 and summary["negative"] > 0
     if not has_both_classes:
-        return None, None, float(brier), scored_prob
+        return None, None, float(brier), scored_prob, summary
 
     evaluator_pr = BinaryClassificationEvaluator(
         labelCol="label",
@@ -212,27 +218,29 @@ def evaluate_global(scored):
     pr_auc = evaluator_pr.evaluate(scored)
     roc_auc = evaluator_roc.evaluate(scored)
 
-    return float(pr_auc), float(roc_auc), float(brier), scored_prob
+    return float(pr_auc), float(roc_auc), float(brier), scored_prob, summary
 
 
-def capacity_metrics(scored_prob, capacities):
-    total_rows = scored_prob.count()
-    total_fraud = scored_prob.filter(F.col("label") == 1.0).count()
-    total_fraud_loss = scored_prob.filter(F.col("label") == 1.0).agg(F.sum("amount").alias("loss")).collect()[0]["loss"]
-    total_fraud_loss = float(total_fraud_loss or 0.0)
+def evaluate_global(scored):
+    pr_auc, roc_auc, brier, scored_prob, _ = _evaluate_global_with_summary(scored)
+    return pr_auc, roc_auc, brier, scored_prob
+
+
+def capacity_metrics(scored_prob, capacities, summary=None):
+    if summary is None:
+        summary = scored_prob.agg(*_fraud_summary()).first()
+    total_rows = summary["rows"]
+    total_fraud = summary["positive"]
+    total_fraud_loss = float(summary["loss"] or 0.0)
 
     rows = []
     ordered = scored_prob.orderBy(F.desc("score"))
 
     for cap in capacities:
         k = max(1, int(total_rows * cap))
-        top = ordered.limit(k).cache()
-
-        reviewed_fraud = top.filter(F.col("label") == 1.0).count()
-        captured_loss = (
-            top.filter(F.col("label") == 1.0).agg(F.sum("amount").alias("captured_loss")).collect()[0]["captured_loss"]
-        )
-        captured_loss = float(captured_loss or 0.0)
+        reviewed = ordered.limit(k).agg(*_fraud_summary()).first()
+        reviewed_fraud = reviewed["positive"]
+        captured_loss = float(reviewed["loss"] or 0.0)
 
         precision = reviewed_fraud / k if k else 0.0
         recall = reviewed_fraud / total_fraud if total_fraud else 0.0
@@ -253,7 +261,6 @@ def capacity_metrics(scored_prob, capacities):
                 "true_fraud_count": total_fraud,
             }
         )
-        top.unpersist()
 
     return rows
 
@@ -325,10 +332,10 @@ def main():
         scored_count = scored_test.count()
         score_seconds = time.time() - score_start
 
-        pr_auc, roc_auc, brier, scored_prob = evaluate_global(scored_test)
+        pr_auc, roc_auc, brier, scored_prob, summary = _evaluate_global_with_summary(scored_test)
 
         capacities = [0.01, 0.02, 0.05, 0.10]
-        cap_rows = capacity_metrics(scored_prob.cache(), capacities)
+        cap_rows = capacity_metrics(scored_prob.cache(), capacities, summary)
 
         run_id = f"{args.output_tag}_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
         feature_path = FEATURE_STORE / run_id
