@@ -128,39 +128,41 @@ def safe_global_metrics(y_true, score):
 
 
 def capacity_metrics(y_true, score, amount, capacity: float) -> dict:
+    return _capacity_rows(y_true, score, amount, [capacity])[0]
+
+
+def _capacity_rows(y_true, score, amount, capacities) -> list[dict]:
     y_true = np.asarray(y_true).astype(int)
-    score = np.asarray(score)
     amount = np.asarray(amount)
-
+    order = np.argsort(-np.asarray(score))
     n = len(y_true)
-    k = max(1, int(n * capacity))
-    top_idx = np.argsort(-score)[:k]
-
     true_fraud_count = int(y_true.sum())
-    reviewed_fraud_count = int(y_true[top_idx].sum())
-    reviewed_count = int(k)
-
     total_fraud_loss = float(amount[y_true == 1].sum())
-    captured_loss = float(amount[top_idx][y_true[top_idx] == 1].sum())
-
-    return {
-        "capacity": capacity,
-        "top_k": reviewed_count,
-        "review_burden": reviewed_count / n,
-        "precision_at_capacity": reviewed_fraud_count / reviewed_count if reviewed_count else 0.0,
-        "recall_at_capacity": reviewed_fraud_count / true_fraud_count if true_fraud_count else 0.0,
-        "fraud_loss_capture_rate": captured_loss / total_fraud_loss if total_fraud_loss > 0 else 0.0,
-        "fraud_loss_captured": captured_loss,
-        "total_fraud_loss": total_fraud_loss,
-        "false_negative_loss": total_fraud_loss - captured_loss,
-        "reviewed_fraud_count": reviewed_fraud_count,
-        "true_fraud_count": true_fraud_count,
-    }
+    rows = []
+    for capacity in capacities:
+        reviewed_count = max(1, int(n * capacity))
+        top_idx = order[:reviewed_count]
+        reviewed_fraud_count = int(y_true[top_idx].sum())
+        captured_loss = float(amount[top_idx][y_true[top_idx] == 1].sum())
+        rows.append({
+            "capacity": capacity,
+            "top_k": reviewed_count,
+            "review_burden": reviewed_count / n,
+            "precision_at_capacity": reviewed_fraud_count / reviewed_count if reviewed_count else 0.0,
+            "recall_at_capacity": reviewed_fraud_count / true_fraud_count if true_fraud_count else 0.0,
+            "fraud_loss_capture_rate": captured_loss / total_fraud_loss if total_fraud_loss > 0 else 0.0,
+            "fraud_loss_captured": captured_loss,
+            "total_fraud_loss": total_fraud_loss,
+            "false_negative_loss": total_fraud_loss - captured_loss,
+            "reviewed_fraud_count": reviewed_fraud_count,
+            "true_fraud_count": true_fraud_count,
+        })
+    return rows
 
 
 def multi_capacity_utility(y_true, score, amount, capacities=CAPACITIES) -> float:
     global_m = safe_global_metrics(y_true, score)
-    cap_rows = [capacity_metrics(y_true, score, amount, c) for c in capacities]
+    cap_rows = _capacity_rows(y_true, score, amount, capacities)
 
     avg_precision = float(np.mean([r["precision_at_capacity"] for r in cap_rows]))
     avg_recall = float(np.mean([r["recall_at_capacity"] for r in cap_rows]))
@@ -285,13 +287,12 @@ def run_capacity_sweep(dataset: str, max_rows: int | None):
             }
         )
 
-        for cap in CAPACITIES:
-            m = capacity_metrics(test["label"], score, test["amount"], cap)
+        for m in _capacity_rows(test["label"], score, test["amount"], CAPACITIES):
             rows.append(
                 {
                     "dataset": dataset,
                     "model": model_name,
-                    "capacity_pct": int(cap * 100),
+                    "capacity_pct": int(m["capacity"] * 100),
                     **m,
                     "pr_auc": g["pr_auc"],
                     "roc_auc": g["roc_auc"],
