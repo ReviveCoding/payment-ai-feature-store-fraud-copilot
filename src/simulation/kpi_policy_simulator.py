@@ -7,7 +7,9 @@ from src.modeling.metrics import evaluate_scores
 
 def simulate_policy_scenarios(preds: pd.DataFrame, capacity_fraction: float = 0.05) -> pd.DataFrame:
     scenarios = {
-        "vanilla_best": "score_vanilla_best",
+        "vanilla_best": "score_policy_best",
+        "operating_champion": "score_operating_champion",
+        "final_operating_policy": "score_final_operating_policy",
         "calibrated": "score_calibrated",
         "residual_corrected": "score_residual_corrected",
         "envelope_pruned": "score_envelope_pruned",

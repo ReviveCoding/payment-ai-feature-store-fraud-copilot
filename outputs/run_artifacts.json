@@ -1,13 +1,13 @@
 {
   "schema_validation": {
-    "rows": 6250,
+    "rows": 2500,
     "missing_required_columns": [],
     "required_null_rates": {
       "dataset_source": 0.0,
       "event_id": 0.0,
       "event_time": 0.0,
       "account_id_hash": 0.0,
-      "counterparty_id_hash": 0.02752,
+      "counterparty_id_hash": 0.0,
       "amount": 0.0,
       "currency": 0.0,
       "channel": 0.0,
@@ -18,36 +18,49 @@
     "valid": true
   },
   "public_benchmark_status": {
-    "loaded_sources": [
+    "loaded_sources": [],
+    "skipped_sources": [
       {
         "source": "paysim_public",
-        "path": "C:/Users/bjw-0/Downloads/payment-ai-feature-store-fraud-copilot/data/raw/paysim/PS_20174392719_1491204439457_log.csv",
-        "rows": 1250
+        "path": "data/raw/paysim/PS_20174392719_1491204439457_log.csv",
+        "reason": "not configured or not found"
       },
       {
         "source": "baf_public",
-        "path": "C:/Users/bjw-0/Downloads/payment-ai-feature-store-fraud-copilot/data/raw/baf/Base.csv",
-        "rows": 1250
+        "path": "data/raw/baf/Base.csv",
+        "reason": "not configured or not found"
       },
       {
         "source": "ieee_cis_public",
-        "path": "C:/Users/bjw-0/Downloads/payment-ai-feature-store-fraud-copilot/data/raw/ieee_cis/train_transaction.csv",
-        "rows": 1250
+        "path": "data/raw/ieee_cis/train_transaction.csv",
+        "reason": "not configured or not found"
       }
     ],
-    "skipped_sources": [],
     "max_rows_per_source": 1250
   },
   "nlp_smoke": {
-    "status": "SKIPPED",
-    "reason": "no multi-class routing label found",
-    "transformers_available": false
+    "status": "PASS",
+    "mode": "tfidf_logistic_fallback",
+    "transformers_available": false,
+    "label": "issue",
+    "rows": 120,
+    "classes": [
+      "account access",
+      "fraud alert",
+      "incorrect fee",
+      "transfer delay",
+      "unauthorized transaction"
+    ],
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "train_time_sec": 0.00453694400130189,
+    "claim_boundary": "This is an offline NLP routing smoke test. It is not a production LLM/fine-tuning run. If transformers/local model weights are available, this module can be extended to DistilBERT/MiniLM fine-tuning."
   },
   "feature_validation": {
-    "row_count": 6250,
-    "label_rate": 0.04352,
+    "row_count": 2500,
+    "label_rate": 0.0896,
     "feature_null_rate_max": 0.0,
-    "event_time_min": "1970-01-01 00:00:00.000086400",
+    "event_time_min": "2025-01-01 00:44:00",
     "event_time_max": "2025-03-01 23:10:00",
     "partition_columns": [
       "dataset_source",
@@ -56,769 +69,756 @@
   },
   "pit_validation": {
     "point_in_time_valid": true,
-    "checked_rows": 6250,
-    "rule": "txn_count_prior equals number of prior events within account"
+    "checked_rows": 2500,
+    "checks": {
+      "txn_count_prior": true,
+      "device_seen_count_prior": true,
+      "counterparty_seen_count_prior": true
+    },
+    "rule": "Entity counts include strictly earlier events from the same source."
   },
   "parity": {
-    "matched_accounts": 1899,
+    "matched_accounts": 274,
     "event_match_rate": 1.0,
     "max_rule_prior_diff": 0.0,
     "parity_pass": true
   },
   "offline_manifest": {
-    "format": "csv_fallback_parquet_recommended",
+    "format": "parquet",
     "partitions": [
-      {
-        "dataset_source": "baf_public",
-        "event_date": "2025-01-01",
-        "path": "dataset_source=baf_public\\event_date=2025-01-01\\features.csv",
-        "rows": 1250
-      },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-01",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-01\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-01/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-02",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-02\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-02/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-03",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-03\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-03/features.parquet",
         "rows": 17
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-04",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-04\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-04/features.parquet",
         "rows": 16
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-05",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-05\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-05/features.parquet",
         "rows": 17
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-06",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-06\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-06/features.parquet",
         "rows": 24
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-07",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-07\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-07/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-08",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-08\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-08/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-09",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-09\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-09/features.parquet",
         "rows": 26
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-10",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-10\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-10/features.parquet",
         "rows": 20
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-11",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-11\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-11/features.parquet",
         "rows": 15
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-12",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-12\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-12/features.parquet",
         "rows": 17
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-13",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-13\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-13/features.parquet",
         "rows": 11
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-14",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-14\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-14/features.parquet",
         "rows": 14
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-15",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-15\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-15/features.parquet",
         "rows": 20
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-16",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-16\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-16/features.parquet",
         "rows": 16
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-17",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-17\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-17/features.parquet",
         "rows": 17
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-18",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-18\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-18/features.parquet",
         "rows": 20
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-19",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-19\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-19/features.parquet",
         "rows": 24
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-20",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-20\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-20/features.parquet",
         "rows": 23
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-21",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-21\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-21/features.parquet",
         "rows": 26
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-22",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-22\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-22/features.parquet",
         "rows": 16
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-23",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-23\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-23/features.parquet",
         "rows": 8
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-24",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-24\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-24/features.parquet",
         "rows": 18
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-25",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-25\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-25/features.parquet",
         "rows": 21
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-26",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-26\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-26/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-27",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-27\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-27/features.parquet",
         "rows": 16
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-28",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-28\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-28/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-29",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-29\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-29/features.parquet",
         "rows": 19
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-30",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-30\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-30/features.parquet",
         "rows": 21
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-01-31",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-01-31\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-01-31/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-01",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-01\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-01/features.parquet",
         "rows": 15
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-02",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-02\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-02/features.parquet",
         "rows": 17
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-03",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-03\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-03/features.parquet",
         "rows": 20
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-04",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-04\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-04/features.parquet",
         "rows": 13
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-05",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-05\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-05/features.parquet",
         "rows": 24
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-06",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-06\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-06/features.parquet",
         "rows": 17
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-07",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-07\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-07/features.parquet",
         "rows": 14
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-08",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-08\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-08/features.parquet",
         "rows": 13
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-09",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-09\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-09/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-10",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-10\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-10/features.parquet",
         "rows": 19
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-11",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-11\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-11/features.parquet",
         "rows": 16
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-12",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-12\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-12/features.parquet",
         "rows": 10
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-13",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-13\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-13/features.parquet",
         "rows": 18
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-14",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-14\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-14/features.parquet",
         "rows": 21
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-15",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-15\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-15/features.parquet",
         "rows": 19
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-16",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-16\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-16/features.parquet",
         "rows": 18
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-17",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-17\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-17/features.parquet",
         "rows": 14
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-18",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-18\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-18/features.parquet",
         "rows": 14
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-19",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-19\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-19/features.parquet",
         "rows": 20
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-20",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-20\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-20/features.parquet",
         "rows": 24
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-21",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-21\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-21/features.parquet",
         "rows": 28
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-22",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-22\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-22/features.parquet",
         "rows": 17
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-23",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-23\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-23/features.parquet",
         "rows": 20
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-24",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-24\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-24/features.parquet",
         "rows": 20
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-25",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-25\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-25/features.parquet",
         "rows": 24
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-26",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-26\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-26/features.parquet",
         "rows": 19
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-27",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-27\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-27/features.parquet",
         "rows": 19
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-02-28",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-02-28\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-02-28/features.parquet",
         "rows": 12
       },
       {
         "dataset_source": "baf_style_sample",
         "event_date": "2025-03-01",
-        "path": "dataset_source=baf_style_sample\\event_date=2025-03-01\\features.csv",
+        "path": "dataset_source=baf_style_sample/event_date=2025-03-01/features.parquet",
         "rows": 19
-      },
-      {
-        "dataset_source": "ieee_cis_public",
-        "event_date": "1970-01-01",
-        "path": "dataset_source=ieee_cis_public\\event_date=1970-01-01\\features.csv",
-        "rows": 1250
-      },
-      {
-        "dataset_source": "paysim_public",
-        "event_date": "2025-01-01",
-        "path": "dataset_source=paysim_public\\event_date=2025-01-01\\features.csv",
-        "rows": 1250
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-01",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-01\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-01/features.parquet",
         "rows": 21
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-02",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-02\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-02/features.parquet",
         "rows": 18
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-03",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-03\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-03/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-04",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-04\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-04/features.parquet",
         "rows": 25
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-05",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-05\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-05/features.parquet",
         "rows": 11
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-06",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-06\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-06/features.parquet",
         "rows": 28
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-07",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-07\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-07/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-08",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-08\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-08/features.parquet",
         "rows": 26
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-09",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-09\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-09/features.parquet",
         "rows": 23
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-10",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-10\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-10/features.parquet",
         "rows": 33
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-11",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-11\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-11/features.parquet",
         "rows": 31
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-12",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-12\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-12/features.parquet",
         "rows": 17
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-13",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-13\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-13/features.parquet",
         "rows": 20
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-14",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-14\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-14/features.parquet",
         "rows": 14
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-15",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-15\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-15/features.parquet",
         "rows": 33
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-16",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-16\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-16/features.parquet",
         "rows": 19
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-17",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-17\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-17/features.parquet",
         "rows": 24
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-18",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-18\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-18/features.parquet",
         "rows": 28
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-19",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-19\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-19/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-20",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-20\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-20/features.parquet",
         "rows": 25
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-21",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-21\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-21/features.parquet",
         "rows": 18
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-22",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-22\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-22/features.parquet",
         "rows": 16
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-23",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-23\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-23/features.parquet",
         "rows": 24
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-24",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-24\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-24/features.parquet",
         "rows": 19
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-25",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-25\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-25/features.parquet",
         "rows": 27
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-26",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-26\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-26/features.parquet",
         "rows": 17
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-27",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-27\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-27/features.parquet",
         "rows": 36
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-28",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-28\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-28/features.parquet",
         "rows": 28
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-29",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-29\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-29/features.parquet",
         "rows": 29
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-30",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-30\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-30/features.parquet",
         "rows": 12
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-01-31",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-01-31\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-01-31/features.parquet",
         "rows": 21
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-01",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-01\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-01/features.parquet",
         "rows": 34
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-02",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-02\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-02/features.parquet",
         "rows": 24
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-03",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-03\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-03/features.parquet",
         "rows": 23
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-04",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-04\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-04/features.parquet",
         "rows": 18
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-05",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-05\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-05/features.parquet",
         "rows": 19
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-06",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-06\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-06/features.parquet",
         "rows": 21
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-07",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-07\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-07/features.parquet",
         "rows": 23
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-08",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-08\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-08/features.parquet",
         "rows": 27
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-09",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-09\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-09/features.parquet",
         "rows": 25
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-10",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-10\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-10/features.parquet",
         "rows": 21
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-11",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-11\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-11/features.parquet",
         "rows": 17
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-12",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-12\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-12/features.parquet",
         "rows": 21
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-13",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-13\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-13/features.parquet",
         "rows": 24
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-14",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-14\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-14/features.parquet",
         "rows": 36
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-15",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-15\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-15/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-16",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-16\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-16/features.parquet",
         "rows": 31
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-17",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-17\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-17/features.parquet",
         "rows": 26
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-18",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-18\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-18/features.parquet",
         "rows": 22
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-19",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-19\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-19/features.parquet",
         "rows": 21
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-20",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-20\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-20/features.parquet",
         "rows": 25
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-21",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-21\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-21/features.parquet",
         "rows": 21
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-22",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-22\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-22/features.parquet",
         "rows": 14
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-23",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-23\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-23/features.parquet",
         "rows": 18
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-24",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-24\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-24/features.parquet",
         "rows": 14
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-25",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-25\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-25/features.parquet",
         "rows": 26
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-26",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-26\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-26/features.parquet",
         "rows": 20
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-27",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-27\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-27/features.parquet",
         "rows": 27
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-02-28",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-02-28\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-02-28/features.parquet",
         "rows": 24
       },
       {
         "dataset_source": "paysim_style_sample",
         "event_date": "2025-03-01",
-        "path": "dataset_source=paysim_style_sample\\event_date=2025-03-01\\features.csv",
+        "path": "dataset_source=paysim_style_sample/event_date=2025-03-01/features.parquet",
         "rows": 25
       }
     ],
-    "rows": 6250
+    "rows": 2500
   },
   "online_meta": {
-    "sqlite_path": "C:\\Users\\bjw-0\\Downloads\\payment-ai-feature-store-fraud-copilot\\data\\online_store\\online_features.sqlite",
-    "rows": 1899,
+    "sqlite_path": "data/online_store/online_features.sqlite",
+    "rows": 274,
     "table": "latest_account_features"
   },
   "data_quality": {
     "status": "PASS",
     "rows": {
-      "events": 6250,
-      "features": 6250
+      "events": 2500,
+      "features": 2500
     },
     "null_rates": {
       "events": {
@@ -845,29 +845,23 @@
       "features": 0.0
     },
     "amount_stats": {
-      "min": 1.896,
-      "p50": 424.935,
-      "p95": 140185.8599999985,
-      "max": 3776389.09,
+      "min": 25.6,
+      "p50": 781.86,
+      "p95": 5198.355499999984,
+      "max": 47278.71,
       "non_positive_rate": 0.0
     },
     "source_counts": {
       "events": {
         "paysim_style_sample": 1378,
-        "ieee_cis_public": 1250,
-        "baf_public": 1250,
-        "paysim_public": 1250,
         "baf_style_sample": 1122
       },
       "features": {
         "paysim_style_sample": 1378,
-        "ieee_cis_public": 1250,
-        "baf_public": 1250,
-        "paysim_public": 1250,
         "baf_style_sample": 1122
       }
     },
-    "deterministic_feature_hash": "0b1153b89a525c95f91f9eb08c2845662ad503e6393eb0cc99ddd8f21f2e6118",
+    "deterministic_feature_hash": "e250359a0991a5a586e90134e4230062af45c2f29359df58acb3cd378f84f87b",
     "checks": {
       "required_event_columns_present": true,
       "required_feature_columns_present": true,
@@ -882,10 +876,10 @@
   },
   "backfill_idempotence": {
     "status": "PASS",
-    "first_rows": 6250,
-    "second_rows": 6250,
-    "first_hash": "c66bb4b99109f7a07962854b7bc1f6de0c4e3f2e5fe73575b012a6af61f42e72",
-    "second_hash": "c66bb4b99109f7a07962854b7bc1f6de0c4e3f2e5fe73575b012a6af61f42e72",
+    "first_rows": 2500,
+    "second_rows": 2500,
+    "first_hash": "71de5f5f15b38d0b043242672a94ff34e740179cf2a7d58afcef1f38a54434b5",
+    "second_hash": "71de5f5f15b38d0b043242672a94ff34e740179cf2a7d58afcef1f38a54434b5",
     "rule": "A deterministic rerun over the same inputs should produce identical feature hashes and row counts."
   },
   "monitoring_baseline": {
@@ -893,134 +887,116 @@
     "baseline_type": "local_model_monitor_style_baseline",
     "feature_statistics": {
       "amount": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 33533.22285747813,
-        "std": 155082.82067877523,
-        "p01": 14.24292,
-        "p50": 182.04,
-        "p99": 643418.6286000095
+        "mean": 1621.1981018181816,
+        "std": 3254.8855192985748,
+        "p01": 79.448,
+        "p50": 763.64,
+        "p99": 14516.791999999992
       },
       "amount_log": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 6.477521418153609,
-        "std": 2.5835668088708545,
-        "p01": 2.724111261680604,
-        "p50": 5.209704708191433,
-        "p99": 13.374433825529914
+        "mean": 6.69510061900814,
+        "std": 1.1128140945914369,
+        "p01": 4.387567760539901,
+        "p50": 6.639405134829848,
+        "p99": 9.582782012746474
       },
       "cross_border_flag": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 0.1536163857478131,
-        "std": 0.36061910364436905,
+        "mean": 0.768,
+        "std": 0.42226256861802847,
         "p01": 0.0,
-        "p50": 0.0,
+        "p50": 1.0,
         "p99": 1.0
       },
       "rule_risk_prior": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 0.25583095145976026,
-        "std": 0.09183007948997986,
+        "mean": 0.3510698774202566,
+        "std": 0.14255901322415993,
         "p01": 0.1978161114414182,
-        "p50": 0.197837141620492,
-        "p99": 0.5866175789173301
+        "p50": 0.2923362340143619,
+        "p99": 0.7685247834990178
       },
       "txn_count_prior": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 40.68209942393855,
-        "std": 79.40943771462116,
+        "mean": 2.4690909090909092,
+        "std": 2.0655975242518365,
         "p01": 0.0,
         "p50": 2.0,
-        "p99": 315.0
+        "p99": 8.0
       },
       "amount_sum_prior": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 6866.146885001067,
-        "std": 11595.023724225557,
+        "mean": 3739.2761890909096,
+        "std": 5461.656440840677,
         "p01": 0.0,
-        "p50": 450.64,
-        "p99": 45447.000000000015
+        "p50": 2238.27,
+        "p99": 25950.637599999984
       },
       "failed_txn_rate_prior": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 0.008335634685111962,
-        "std": 0.061694385933074275,
+        "mean": 0.03548398268398268,
+        "std": 0.12821799287777086,
         "p01": 0.0,
         "p50": 0.0,
-        "p99": 0.25
+        "p99": 0.5
       },
       "amount_zscore_account": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 0.24467446167390472,
-        "std": 1.1488775339075454,
-        "p01": -0.019249302429484354,
-        "p50": 0.0001244205739769,
-        "p99": 4.762853153615226
+        "mean": 1.535775559018804,
+        "std": 11.192897536559222,
+        "p01": -3.965380193079164,
+        "p50": 0.0,
+        "p99": 38.519444414479885
       },
       "new_device_flag": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 0.05589929592489866,
-        "std": 0.2297516633621746,
+        "mean": 0.144,
+        "std": 0.3512174707932295,
         "p01": 0.0,
         "p50": 0.0,
         "p99": 1.0
       },
       "new_beneficiary_flag": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 0.18860678472370387,
-        "std": 0.3912376812633756,
+        "mean": 0.29163636363636364,
+        "std": 0.454681149521927,
         "p01": 0.0,
         "p50": 0.0,
         "p99": 1.0
       },
       "high_risk_corridor_flag": {
-        "count": 4687,
+        "count": 1375,
         "missing_rate": 0.0,
-        "mean": 0.014081502026882867,
-        "std": 0.11783961994079234,
+        "mean": 0.072,
+        "std": 0.25858195764778463,
         "p01": 0.0,
         "p50": 0.0,
         "p99": 1.0
-      },
-      "rejected_flag": {
-        "count": 4687,
-        "missing_rate": 0.0,
-        "mean": 0.00874759974397269,
-        "std": 0.09312856524754119,
-        "p01": 0.0,
-        "p50": 0.0,
-        "p99": 0.0
-      },
-      "processing_time_secs": {
-        "count": 4687,
-        "missing_rate": 0.0,
-        "mean": 1.1925944100704073,
-        "std": 3.0518077334856004,
-        "p01": 0.0,
-        "p50": 0.0,
-        "p99": 13.889800000000024
       }
     },
     "feature_constraints": {
       "amount": {
         "max_missing_rate": 0.2,
-        "expected_min": 14.24292,
-        "expected_max": 643418.6286000095,
+        "expected_min": 79.448,
+        "expected_max": 14516.791999999992,
         "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
       },
       "amount_log": {
         "max_missing_rate": 0.2,
-        "expected_min": 2.724111261680604,
-        "expected_max": 13.374433825529914,
+        "expected_min": 4.387567760539901,
+        "expected_max": 9.582782012746474,
         "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
       },
       "cross_border_flag": {
@@ -1032,31 +1008,31 @@
       "rule_risk_prior": {
         "max_missing_rate": 0.2,
         "expected_min": 0.1978161114414182,
-        "expected_max": 0.5866175789173301,
+        "expected_max": 0.7685247834990178,
         "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
       },
       "txn_count_prior": {
         "max_missing_rate": 0.2,
         "expected_min": 0.0,
-        "expected_max": 315.0,
+        "expected_max": 8.0,
         "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
       },
       "amount_sum_prior": {
         "max_missing_rate": 0.2,
         "expected_min": 0.0,
-        "expected_max": 45447.000000000015,
+        "expected_max": 25950.637599999984,
         "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
       },
       "failed_txn_rate_prior": {
         "max_missing_rate": 0.2,
         "expected_min": 0.0,
-        "expected_max": 0.25,
+        "expected_max": 0.5,
         "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
       },
       "amount_zscore_account": {
         "max_missing_rate": 0.2,
-        "expected_min": -0.019249302429484354,
-        "expected_max": 4.762853153615226,
+        "expected_min": -3.965380193079164,
+        "expected_max": 38.519444414479885,
         "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
       },
       "new_device_flag": {
@@ -1076,27 +1052,15 @@
         "expected_min": 0.0,
         "expected_max": 1.0,
         "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
-      },
-      "rejected_flag": {
-        "max_missing_rate": 0.2,
-        "expected_min": 0.0,
-        "expected_max": 0.0,
-        "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
-      },
-      "processing_time_secs": {
-        "max_missing_rate": 0.2,
-        "expected_min": 0.0,
-        "expected_max": 13.889800000000024,
-        "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
       }
     },
     "score_distribution": {
       "score_column": "score_final_operating_policy",
-      "mean": 0.11424845822336746,
-      "std": 0.11733671454573451,
-      "p05": 0.03597586063243751,
-      "p50": 0.06545010588101316,
-      "p95": 0.45954983372324026,
+      "mean": 0.18395297395953922,
+      "std": 0.09749300437999353,
+      "p05": 0.11780553268407634,
+      "p50": 0.1498134972067982,
+      "p95": 0.333765402436133,
       "high_score_rate_0_8": 0.0
     },
     "claim_boundary": "Local monitoring baseline only. Not an active SageMaker Model Monitor schedule unless deployed on AWS."
@@ -1107,47 +1071,47 @@
     "rows_evaluated": 600,
     "top_features": [
       {
-        "feature": "amount_log",
-        "importance_mean_pr_auc_drop": 0.034737664593409635,
-        "importance_std": 0.02463031089690456
-      },
-      {
         "feature": "amount",
-        "importance_mean_pr_auc_drop": 0.02346181379250061,
-        "importance_std": 0.02646002323460685
+        "importance_mean_pr_auc_drop": 0.3019780860727794,
+        "importance_std": 0.013374148854474306
       },
       {
-        "feature": "rule_risk_prior",
-        "importance_mean_pr_auc_drop": 0.008773131218471253,
-        "importance_std": 0.017255397855334708
-      },
-      {
-        "feature": "amount_sum_prior",
-        "importance_mean_pr_auc_drop": 0.005842401736264413,
-        "importance_std": 0.004410283733580201
-      },
-      {
-        "feature": "failed_txn_rate_prior",
-        "importance_mean_pr_auc_drop": 0.003760891627421592,
-        "importance_std": 0.005813691121927495
-      },
-      {
-        "feature": "cross_border_flag",
-        "importance_mean_pr_auc_drop": 0.0007207731309290422,
-        "importance_std": 0.02457550583443472
-      },
-      {
-        "feature": "rejected_flag",
-        "importance_mean_pr_auc_drop": 0.0002031271840758575,
-        "importance_std": 0.0003332720511594451
+        "feature": "amount_log",
+        "importance_mean_pr_auc_drop": 0.20051290511833106,
+        "importance_std": 0.020952354751922045
       },
       {
         "feature": "high_risk_corridor_flag",
-        "importance_mean_pr_auc_drop": -0.004432793304126492,
-        "importance_std": 0.0019227997249710417
+        "importance_mean_pr_auc_drop": 0.012762990877339597,
+        "importance_std": 0.005153556916273398
+      },
+      {
+        "feature": "failed_txn_rate_prior",
+        "importance_mean_pr_auc_drop": 0.009584362049108352,
+        "importance_std": 0.00464745673345292
+      },
+      {
+        "feature": "rule_risk_prior",
+        "importance_mean_pr_auc_drop": 0.005349081073158101,
+        "importance_std": 0.002535743681216406
+      },
+      {
+        "feature": "txn_count_prior",
+        "importance_mean_pr_auc_drop": 0.00243999658930385,
+        "importance_std": 0.0014696975100738628
+      },
+      {
+        "feature": "amount_sum_prior",
+        "importance_mean_pr_auc_drop": 0.0005600699970102707,
+        "importance_std": 0.00833788898638475
+      },
+      {
+        "feature": "new_beneficiary_flag",
+        "importance_mean_pr_auc_drop": 0.0,
+        "importance_std": 0.0
       }
     ],
-    "artifact": "C:\\Users\\bjw-0\\Downloads\\payment-ai-feature-store-fraud-copilot\\outputs\\feature_importance.csv",
+    "artifact": "outputs/feature_importance.csv",
     "claim_boundary": "Local explainability diagnostic only; not a formal SHAP/enterprise model-risk explanation package."
   },
   "batch_scoring": {
@@ -1155,161 +1119,244 @@
     "rows_scored": 50,
     "score_column": "score_final_operating_policy",
     "decision_counts": {
-      "human_review": 50
+      "auto_approve": 26,
+      "human_review": 24
     },
-    "artifact": "C:\\Users\\bjw-0\\Downloads\\payment-ai-feature-store-fraud-copilot\\outputs\\batch_scoring_sample.csv",
+    "artifact": "outputs/batch_scoring_sample.csv",
     "claim_boundary": "Offline batch scoring sample only. Not a production decision service."
   },
   "model_results": {
     "logistic_regression": {
-      "pr_auc": 0.158906591687091,
-      "roc_auc": 0.6445688183917277,
-      "precision_at_capacity": 0.17721518987341772,
-      "recall_at_capacity": 0.1,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 110433.91,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.15184861964275437,
-      "false_negative_loss": 616829.27,
-      "brier": 0.40257818265680106,
-      "ece": 0.5514334256669383,
-      "train_time_sec": 0.02092600000105449,
-      "p95_latency_ms_proxy": 0.0008284069123233699,
-      "policy_utility": 0.05481534701726727
+      "pr_auc": 0.5194301380631203,
+      "roc_auc": 0.7458107929806043,
+      "precision_at_capacity": 0.71875,
+      "recall_at_capacity": 0.4339622641509434,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 268409.13,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.8443402001483773,
+      "false_negative_loss": 49483.03000000003,
+      "brier": 0.17151419213588065,
+      "ece": 0.314430626363099,
+      "policy_utility": 0.5416540075089844,
+      "train_time_sec": 0.0074295370013715
     },
     "random_forest": {
-      "pr_auc": 0.38082232505202035,
-      "roc_auc": 0.7329585382993676,
-      "precision_at_capacity": 0.6582278481012658,
-      "recall_at_capacity": 0.37142857142857144,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 580695.1,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.7984662443656229,
-      "false_negative_loss": 146568.08000000007,
-      "brier": 0.06964384460490236,
-      "ece": 0.03745862236824952,
-      "train_time_sec": 0.2980836000024283,
-      "p95_latency_ms_proxy": 0.009791074855994494,
-      "policy_utility": 0.512724739495372
+      "pr_auc": 0.4793892946810414,
+      "roc_auc": 0.7487465364823855,
+      "precision_at_capacity": 0.65625,
+      "recall_at_capacity": 0.39622641509433965,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 261182.85,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.8216083403881366,
+      "false_negative_loss": 56709.31000000003,
+      "brier": 0.09064145213446731,
+      "ece": 0.1457630766012609,
+      "policy_utility": 0.5324973290305642,
+      "train_time_sec": 0.35081119799906446
     },
     "gradient_boosting": {
-      "pr_auc": 0.37520207675145073,
-      "roc_auc": 0.7381939564300773,
-      "precision_at_capacity": 0.5949367088607594,
-      "recall_at_capacity": 0.3357142857142857,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 565883.64,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.7781002195106316,
-      "false_negative_loss": 161379.54000000004,
-      "brier": 0.07216839089007909,
-      "ece": 0.050426881977360116,
-      "train_time_sec": 0.3838372000027448,
-      "p95_latency_ms_proxy": 0.0016162188096861705,
-      "policy_utility": 0.4871608337972105
+      "pr_auc": 0.41222525560467027,
+      "roc_auc": 0.7291859084311915,
+      "precision_at_capacity": 0.5625,
+      "recall_at_capacity": 0.33962264150943394,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 241969.47,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.761168410067112,
+      "false_negative_loss": 75922.69000000003,
+      "brier": 0.0756572684762273,
+      "ece": 0.0518409354277727,
+      "policy_utility": 0.48486695938736873,
+      "train_time_sec": 0.24538618699989456
     },
     "calibrated_operating_champion": {
-      "pr_auc": 0.3907621179201541,
-      "roc_auc": 0.7430905531573135,
-      "precision_at_capacity": 0.6708860759493671,
-      "recall_at_capacity": 0.37857142857142856,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 604325.74,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.8309588009116589,
-      "false_negative_loss": 122937.44000000006,
-      "brier": 0.07000803607730285,
-      "ece": 0.03308803293453903,
-      "base_model": "random_forest",
-      "p95_latency_ms_proxy": 0.011749289827193393,
-      "policy_utility": 0.5292745896967048
+      "pr_auc": 0.46833215692212465,
+      "roc_auc": 0.727520121388046,
+      "precision_at_capacity": 0.65625,
+      "recall_at_capacity": 0.39622641509433965,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 260991.77000000002,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.8210072560455721,
+      "false_negative_loss": 56900.390000000014,
+      "brier": 0.058853995608260434,
+      "ece": 0.03287420391812731,
+      "policy_utility": 0.5459331933025899,
+      "train_time_sec": 0.21558464100053243
     },
     "selected_operating_champion": {
-      "pr_auc": 0.3907621179201541,
-      "roc_auc": 0.7430905531573135,
-      "precision_at_capacity": 0.6708860759493671,
-      "recall_at_capacity": 0.37857142857142856,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 604325.74,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.8309588009116589,
-      "false_negative_loss": 122937.44000000006,
-      "brier": 0.07000803607730285,
-      "ece": 0.03308803293453903,
-      "base_model": "random_forest",
-      "p95_latency_ms_proxy": 0.011749289827193393,
-      "policy_utility": 0.5292745896967048,
+      "pr_auc": 0.46833215692212465,
+      "roc_auc": 0.727520121388046,
+      "precision_at_capacity": 0.65625,
+      "recall_at_capacity": 0.39622641509433965,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 260991.77000000002,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.8210072560455721,
+      "false_negative_loss": 56900.390000000014,
+      "brier": 0.058853995608260434,
+      "ece": 0.03287420391812731,
+      "policy_utility": 0.5459331933025899,
+      "train_time_sec": 0.21558464100053243,
       "champion_score_column": "score_operating_champion"
     }
   },
   "model_selection": {
+    "splits": {
+      "train": {
+        "rows": 1375,
+        "start": "2025-01-01 00:44:00",
+        "end": "2025-02-02 12:35:00"
+      },
+      "validation": {
+        "rows": 500,
+        "start": "2025-02-02 12:49:00",
+        "end": "2025-02-14 23:10:00"
+      },
+      "test": {
+        "rows": 625,
+        "start": "2025-02-14 23:27:00",
+        "end": "2025-03-01 23:10:00"
+      }
+    },
+    "selection_split": "validation",
+    "selected_policy": "score_residual_corrected",
+    "residual_alpha": 0.5657142857142857,
+    "envelope_thresholds": {
+      "model_thr": 0.2706838884034785,
+      "prior_thr": 0.44523204416262596
+    },
+    "envelope_weights": {
+      "env_boost": 0.15,
+      "prior_weight": 0.0
+    },
+    "validation_metrics": {
+      "logistic_regression": {
+        "pr_auc": 0.280853547192544,
+        "roc_auc": 0.712719298245614,
+        "precision_at_capacity": 0.4,
+        "recall_at_capacity": 0.22727272727272727,
+        "review_burden": 0.05,
+        "fraud_loss_captured": 94080.01999999999,
+        "total_fraud_loss": 148070.03,
+        "fraud_loss_capture_rate": 0.6353751667369825,
+        "false_negative_loss": 53990.01000000001,
+        "brier": 0.16913289122885417,
+        "ece": 0.2905299785576643,
+        "policy_utility": 0.3312891173952083
+      },
+      "random_forest": {
+        "pr_auc": 0.30151894494495113,
+        "roc_auc": 0.6047149122807017,
+        "precision_at_capacity": 0.4,
+        "recall_at_capacity": 0.22727272727272727,
+        "review_burden": 0.05,
+        "fraud_loss_captured": 90866.09,
+        "total_fraud_loss": 148070.03,
+        "fraud_loss_capture_rate": 0.6136696939954696,
+        "false_negative_loss": 57203.94,
+        "brier": 0.09150259762879188,
+        "ece": 0.11194087820804349,
+        "policy_utility": 0.3577654599509197
+      },
+      "gradient_boosting": {
+        "pr_auc": 0.2849474317298273,
+        "roc_auc": 0.6766846092503987,
+        "precision_at_capacity": 0.44,
+        "recall_at_capacity": 0.25,
+        "review_burden": 0.05,
+        "fraud_loss_captured": 97267.67,
+        "total_fraud_loss": 148070.03,
+        "fraud_loss_capture_rate": 0.6569031558918439,
+        "false_negative_loss": 50802.36,
+        "brier": 0.07973608164615244,
+        "ece": 0.05399729782833939,
+        "policy_utility": 0.3844555816122504
+      },
+      "calibrated_operating_champion": {
+        "pr_auc": 0.3252182082896822,
+        "roc_auc": 0.7192982456140351,
+        "precision_at_capacity": 0.4,
+        "recall_at_capacity": 0.22727272727272727,
+        "review_burden": 0.05,
+        "fraud_loss_captured": 94812.49,
+        "total_fraud_loss": 148070.03,
+        "fraud_loss_capture_rate": 0.6403219476621974,
+        "false_negative_loss": 53257.53999999999,
+        "brier": 0.07036306569471273,
+        "ece": 0.012459634045038663,
+        "policy_utility": 0.3877931016788081,
+        "base_model": "gradient_boosting"
+      }
+    },
     "best_pr_auc_model_name": "random_forest",
-    "policy_model_name": "random_forest",
+    "policy_model_name": "gradient_boosting",
     "selected_operating_champion": "calibrated_operating_champion"
   },
   "drift": {
-    "amount": 2.709243172613695,
-    "amount_log": 2.709243172613695,
+    "amount": 0.011630260879112056,
+    "amount_log": 0.011630260879112056,
     "cross_border_flag": 0.0,
-    "rule_risk_prior": 2.474241772034097,
-    "txn_count_prior": 10.099949005734837,
-    "amount_sum_prior": 7.532884503494819,
+    "rule_risk_prior": 0.7256386140261486,
+    "txn_count_prior": 4.92136638473868,
+    "amount_sum_prior": 4.309318323133985,
     "failed_txn_rate_prior": 0.0,
-    "amount_zscore_account": 2.7071547169146606
+    "amount_zscore_account": 0.9383167551568087
   },
   "stress_tests": {
     "base": {
-      "pr_auc": 0.41487611128557,
-      "roc_auc": 0.7613166348760165,
-      "precision_at_capacity": 0.6708860759493671,
-      "recall_at_capacity": 0.37857142857142856,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 604325.74,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.8309588009116589,
-      "false_negative_loss": 122937.44000000006,
-      "brier": 0.06987891872043339,
-      "ece": 0.03147920036058359
+      "pr_auc": 0.48429592048040054,
+      "roc_auc": 0.7532656023222062,
+      "precision_at_capacity": 0.6875,
+      "recall_at_capacity": 0.41509433962264153,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 267346.39,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.8409971167580854,
+      "false_negative_loss": 50545.77000000002,
+      "brier": 0.06946613496555967,
+      "ece": 0.11470205227727501
     },
     "amount_shock": {
-      "pr_auc": 0.41487611128557,
-      "roc_auc": 0.7613166348760165,
-      "precision_at_capacity": 0.6708860759493671,
-      "recall_at_capacity": 0.37857142857142856,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 901259.5950000001,
-      "total_fraud_loss": 1024197.035,
-      "fraud_loss_capture_rate": 0.8799670026383156,
-      "false_negative_loss": 122937.43999999994,
-      "brier": 0.06987891872043339,
-      "ece": 0.03147920036058359
+      "pr_auc": 0.48429592048040054,
+      "roc_auc": 0.7532656023222062,
+      "precision_at_capacity": 0.6875,
+      "recall_at_capacity": 0.41509433962264153,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 401019.58499999996,
+      "total_fraud_loss": 454581.805,
+      "fraud_loss_capture_rate": 0.8821725387799012,
+      "false_negative_loss": 53562.22000000003,
+      "brier": 0.06946613496555967,
+      "ece": 0.11470205227727501
     },
     "score_compression_drift": {
-      "pr_auc": 0.41487611128557,
-      "roc_auc": 0.7613166348760165,
-      "precision_at_capacity": 0.6708860759493671,
-      "recall_at_capacity": 0.37857142857142856,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 604325.74,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.8309588009116589,
-      "false_negative_loss": 122937.44000000006,
-      "brier": 0.07617025405215148,
-      "ece": 0.08937728191878011
+      "pr_auc": 0.48429592048040054,
+      "roc_auc": 0.7532656023222062,
+      "precision_at_capacity": 0.6875,
+      "recall_at_capacity": 0.41509433962264153,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 267346.39,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.8409971167580854,
+      "false_negative_loss": 50545.77000000002,
+      "brier": 0.08260085112451265,
+      "ece": 0.16269865792103452
     },
     "without_envelope_pruning": {
-      "pr_auc": 0.4127481958914157,
-      "roc_auc": 0.7569797209115551,
-      "precision_at_capacity": 0.6708860759493671,
-      "recall_at_capacity": 0.37857142857142856,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 604325.74,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.8309588009116589,
-      "false_negative_loss": 122937.44000000006,
-      "brier": 0.07014822898006368,
-      "ece": 0.030770496536584903
+      "pr_auc": 0.48429592048040054,
+      "roc_auc": 0.7532656023222062,
+      "precision_at_capacity": 0.6875,
+      "recall_at_capacity": 0.41509433962264153,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 267346.39,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.8409971167580854,
+      "false_negative_loss": 50545.77000000002,
+      "brier": 0.06946613496555967,
+      "ece": 0.11470205227727501
     },
     "notes": [
       "Small-data stress tests are sanity checks, not production validation.",
@@ -1319,127 +1366,155 @@
   },
   "specialty_metrics": {
     "residual_corrected": {
-      "pr_auc": 0.4127481958914157,
-      "roc_auc": 0.7569797209115551,
-      "precision_at_capacity": 0.6708860759493671,
-      "recall_at_capacity": 0.37857142857142856,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 604325.74,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.8309588009116589,
-      "false_negative_loss": 122937.44000000006,
-      "brier": 0.07014822898006368,
-      "ece": 0.030770496536584903,
-      "selected_alpha": 0.8971428571428571,
-      "base_score_column": "score_operating_champion",
-      "policy_utility": 0.5362180435477764,
-      "p95_latency_ms_proxy": 0.011749289827193393
+      "pr_auc": 0.48429592048040054,
+      "roc_auc": 0.7532656023222062,
+      "precision_at_capacity": 0.6875,
+      "recall_at_capacity": 0.41509433962264153,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 267346.39,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.8409971167580854,
+      "false_negative_loss": 50545.77000000002,
+      "brier": 0.06946613496555967,
+      "ece": 0.11470205227727501,
+      "policy_utility": 0.5522576033299545,
+      "candidate_score_column": "score_residual_corrected",
+      "selected_alpha": 0.5657142857142857,
+      "base_score_column": "score_operating_champion"
     },
     "envelope_pruned": {
-      "pr_auc": 0.41487611128557,
-      "roc_auc": 0.7613166348760165,
-      "precision_at_capacity": 0.6708860759493671,
-      "recall_at_capacity": 0.37857142857142856,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 604325.74,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.8309588009116589,
-      "false_negative_loss": 122937.44000000006,
-      "brier": 0.06987891872043339,
-      "ece": 0.03147920036058359,
-      "risk_region_recall_amount": 0.8309588009116589,
-      "risk_region_precision_amount": 0.7354501648041615,
-      "risk_region_f1_amount": 0.7802927593646315,
-      "envelope_rate": 0.20985284708893154,
+      "pr_auc": 0.4831823811722262,
+      "roc_auc": 0.7527708140915688,
+      "precision_at_capacity": 0.6875,
+      "recall_at_capacity": 0.41509433962264153,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 267346.39,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.8409971167580854,
+      "false_negative_loss": 50545.77000000002,
+      "brier": 0.06955794549268825,
+      "ece": 0.11521458950168001,
+      "policy_utility": 0.5518466609538415,
+      "candidate_score_column": "score_envelope_pruned",
+      "risk_region_recall_amount": 0.8409971167580854,
+      "risk_region_precision_amount": 0.833455768449113,
+      "risk_region_f1_amount": 0.837209460359781,
       "selected_weights": {
-        "env_boost": 0.3,
+        "env_boost": 0.15,
         "prior_weight": 0.0
       },
-      "policy_utility": 0.5367501125924228,
-      "p95_latency_ms_proxy": 0.011749289827193393
+      "thresholds": {
+        "model_thr": 0.2706838884034785,
+        "prior_thr": 0.44523204416262596
+      },
+      "envelope_rate": 0.1312
     },
     "final_operating_policy": {
-      "pr_auc": 0.41487611128557,
-      "roc_auc": 0.7613166348760165,
-      "precision_at_capacity": 0.6708860759493671,
-      "recall_at_capacity": 0.37857142857142856,
-      "review_burden": 0.05054382597568778,
-      "fraud_loss_captured": 604325.74,
-      "total_fraud_loss": 727263.18,
-      "fraud_loss_capture_rate": 0.8309588009116589,
-      "false_negative_loss": 122937.44000000006,
-      "brier": 0.06987891872043339,
-      "ece": 0.03147920036058359,
-      "candidate_score_column": "score_envelope_pruned",
-      "policy_utility": 0.5367501125924228,
-      "selected_policy_name": "envelope_pruned",
+      "pr_auc": 0.48429592048040054,
+      "roc_auc": 0.7532656023222062,
+      "precision_at_capacity": 0.6875,
+      "recall_at_capacity": 0.41509433962264153,
+      "review_burden": 0.0512,
+      "fraud_loss_captured": 267346.39,
+      "total_fraud_loss": 317892.16000000003,
+      "fraud_loss_capture_rate": 0.8409971167580854,
+      "false_negative_loss": 50545.77000000002,
+      "brier": 0.06946613496555967,
+      "ece": 0.11470205227727501,
+      "policy_utility": 0.5522576033299545,
+      "candidate_score_column": "score_residual_corrected",
+      "selected_alpha": 0.5657142857142857,
+      "base_score_column": "score_operating_champion",
+      "selected_policy_name": "residual_corrected",
       "candidate_count": 3,
       "candidate_metrics": [
         {
-          "pr_auc": 0.3907621179201541,
-          "roc_auc": 0.7430905531573135,
-          "precision_at_capacity": 0.6708860759493671,
-          "recall_at_capacity": 0.37857142857142856,
-          "review_burden": 0.05054382597568778,
-          "fraud_loss_captured": 604325.74,
-          "total_fraud_loss": 727263.18,
-          "fraud_loss_capture_rate": 0.8309588009116589,
-          "false_negative_loss": 122937.44000000006,
-          "brier": 0.07000803607730285,
-          "ece": 0.03308803293453907,
-          "candidate_score_column": "score_operating_champion",
-          "policy_utility": 0.5292745896967048
+          "pr_auc": 0.46833215692212465,
+          "roc_auc": 0.727520121388046,
+          "precision_at_capacity": 0.65625,
+          "recall_at_capacity": 0.39622641509433965,
+          "review_burden": 0.0512,
+          "fraud_loss_captured": 260991.77000000002,
+          "total_fraud_loss": 317892.16000000003,
+          "fraud_loss_capture_rate": 0.8210072560455721,
+          "false_negative_loss": 56900.390000000014,
+          "brier": 0.058853995608260434,
+          "ece": 0.03287420391812731,
+          "policy_utility": 0.5459331933025899,
+          "candidate_score_column": "score_operating_champion"
         },
         {
-          "pr_auc": 0.4127481958914157,
-          "roc_auc": 0.7569797209115551,
-          "precision_at_capacity": 0.6708860759493671,
-          "recall_at_capacity": 0.37857142857142856,
-          "review_burden": 0.05054382597568778,
-          "fraud_loss_captured": 604325.74,
-          "total_fraud_loss": 727263.18,
-          "fraud_loss_capture_rate": 0.8309588009116589,
-          "false_negative_loss": 122937.44000000006,
-          "brier": 0.07014822898006368,
-          "ece": 0.030770496536584903,
+          "pr_auc": 0.48429592048040054,
+          "roc_auc": 0.7532656023222062,
+          "precision_at_capacity": 0.6875,
+          "recall_at_capacity": 0.41509433962264153,
+          "review_burden": 0.0512,
+          "fraud_loss_captured": 267346.39,
+          "total_fraud_loss": 317892.16000000003,
+          "fraud_loss_capture_rate": 0.8409971167580854,
+          "false_negative_loss": 50545.77000000002,
+          "brier": 0.06946613496555967,
+          "ece": 0.11470205227727501,
+          "policy_utility": 0.5522576033299545,
           "candidate_score_column": "score_residual_corrected",
-          "policy_utility": 0.5362180435477764
+          "selected_alpha": 0.5657142857142857,
+          "base_score_column": "score_operating_champion"
         },
         {
-          "pr_auc": 0.41487611128557,
-          "roc_auc": 0.7613166348760165,
-          "precision_at_capacity": 0.6708860759493671,
-          "recall_at_capacity": 0.37857142857142856,
-          "review_burden": 0.05054382597568778,
-          "fraud_loss_captured": 604325.74,
-          "total_fraud_loss": 727263.18,
-          "fraud_loss_capture_rate": 0.8309588009116589,
-          "false_negative_loss": 122937.44000000006,
-          "brier": 0.06987891872043339,
-          "ece": 0.03147920036058359,
+          "pr_auc": 0.4831823811722262,
+          "roc_auc": 0.7527708140915688,
+          "precision_at_capacity": 0.6875,
+          "recall_at_capacity": 0.41509433962264153,
+          "review_burden": 0.0512,
+          "fraud_loss_captured": 267346.39,
+          "total_fraud_loss": 317892.16000000003,
+          "fraud_loss_capture_rate": 0.8409971167580854,
+          "false_negative_loss": 50545.77000000002,
+          "brier": 0.06955794549268825,
+          "ece": 0.11521458950168001,
+          "policy_utility": 0.5518466609538415,
           "candidate_score_column": "score_envelope_pruned",
-          "policy_utility": 0.5367501125924228
+          "risk_region_recall_amount": 0.8409971167580854,
+          "risk_region_precision_amount": 0.833455768449113,
+          "risk_region_f1_amount": 0.837209460359781,
+          "selected_weights": {
+            "env_boost": 0.15,
+            "prior_weight": 0.0
+          },
+          "thresholds": {
+            "model_thr": 0.2706838884034785,
+            "prior_thr": 0.44523204416262596
+          },
+          "envelope_rate": 0.1312
         }
       ],
-      "p95_latency_ms_proxy": 0.011749289827193393
+      "selection_split": "validation",
+      "p95_latency_ms": 4.475903800175729,
+      "latency_sample_count": 100,
+      "feature_null_rate": 0.0,
+      "unsupported_claim_rate": 1.0
     }
   },
   "release": {
-    "decision": "REVIEW",
+    "decision": "BLOCK",
     "checks": {
-      "pr_auc_lift": 0.02411399336541592,
-      "precision_at_5pct_lift": 0.0,
-      "loss_capture_lift": 0.0,
-      "ece": 0.03147920036058359,
-      "p95_latency_ms": 0.011749289827193393,
-      "utility_lift": 0.0074755228957179565
+      "pr_auc_lift": 0.01596376355827589,
+      "precision_at_5pct_lift": 0.03125,
+      "loss_capture_lift": 0.019989860712513297,
+      "ece": 0.11470205227727501,
+      "p95_latency_ms": 4.475903800175729,
+      "feature_null_rate": 0.0,
+      "unsupported_claim_rate": 1.0,
+      "utility_lift": 0.006324410027364613
     },
     "pass_flags": {
       "pr_auc_lift": true,
-      "precision_lift": false,
-      "loss_capture_lift": false,
+      "precision_at_5pct_lift": true,
+      "loss_capture_lift": true,
       "ece": true,
-      "latency": true,
+      "p95_latency_ms": true,
+      "feature_null_rate": true,
+      "unsupported_claim_rate": false,
       "utility_lift": true
     }
   }

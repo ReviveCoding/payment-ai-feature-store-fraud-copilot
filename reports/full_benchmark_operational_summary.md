@@ -1,5 +1,7 @@
 # Full Benchmark Operational Summary
 
+> Historical result. This run predates the event-time and feature corrections. Rebuild with the original external dataset before using these metrics.
+
 This report aggregates PaySim full and BAF/IEEE large-subset operational benchmark results.
 
 | dataset | model | rows | positive_rate | pr_auc | roc_auc | precision_at_5pct | recall_at_5pct | fraud_loss_capture_rate | brier | train_seconds | selected_alpha | base_model |

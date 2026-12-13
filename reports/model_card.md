@@ -10,7 +10,7 @@ Production fraud decisions, real customer decisions, or regulatory approval.
 
 ## Data
 
-Generated public-style fraud data and synthetic ISO 20022 payment events when available locally.
+Generated public-style fraud data and optional public benchmarks. ISO status proxies are excluded from the fraud training and evaluation cohort.
 
 ## Metrics
 

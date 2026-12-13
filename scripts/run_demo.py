@@ -3,11 +3,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import joblib
+import numpy as np
 import pandas as pd
 
 from scripts.local_runnable_audit import run_audit
@@ -23,7 +26,7 @@ from src.feature_store.online_lookup import build_online_store
 from src.feature_store.parity_checks import offline_online_parity
 from src.feature_store.point_in_time_join import build_training_set, validate_point_in_time
 from src.modeling.explainability import compute_feature_importance
-from src.modeling.train_models import temporal_split, train_vanilla_models
+from src.modeling.train_models import train_vanilla_models
 from src.monitoring.data_quality import evaluate_backfill_idempotence, evaluate_data_quality
 from src.monitoring.drift import drift_report
 from src.monitoring.model_monitoring_baseline import build_monitoring_baseline
@@ -37,9 +40,7 @@ from src.sagemaker_pipeline.register_model_step import register_local_model_pack
 from src.simulation.kpi_policy_simulator import simulate_policy_scenarios
 from src.simulation.stress_testing import run_score_stress_tests
 from src.spark_jobs.build_payment_features import build_features, spark_sql_style_validation
-from src.specialty.final_policy_selector import select_final_policy
-from src.specialty.residual_risk_correction import apply_residual_correction
-from src.specialty.risk_envelope_pruning import apply_risk_envelope_pruning
+from src.specialty.operating_policy import evaluate_operating_policy, fit_operating_policy
 from src.utils import read_yaml, write_json
 
 
@@ -84,53 +85,84 @@ def main():
     backfill_idempotence = evaluate_backfill_idempotence(features, features_rerun, OUTPUTS)
 
     # 3. Training and baselines.
+    if not (schema_validation["valid"] and pit_validation["point_in_time_valid"] and parity["parity_pass"]):
+        raise ValueError("Invalid schema, event history or offline/online parity.")
     training_set = build_training_set(features)
+    capacity = float(model_config.get("review_capacity_fraction", 0.05))
     training_set.to_csv(OUTPUTS / "training_set_point_in_time.csv", index=False)
     train_result = train_vanilla_models(
         training_set,
         MODELS,
         test_fraction=float(model_config.get("temporal_test_fraction", 0.25)),
-        capacity_fraction=float(model_config.get("review_capacity_fraction", 0.05)),
+        capacity_fraction=capacity,
+        validation_fraction=float(model_config.get("temporal_validation_fraction", 0.20)),
     )
-    preds = pd.read_csv(train_result["test_predictions_path"], parse_dates=["event_time"])
+    validation = pd.read_csv(train_result["validation_predictions_path"], float_precision="round_trip")
+    policy = fit_operating_policy(joblib.load(train_result["model_path"]), validation, capacity)
+    policy_path = MODELS / "final_operating_policy.joblib"
+    joblib.dump(policy, policy_path)
+    policy = joblib.load(policy_path)
+    preds = pd.read_csv(train_result["test_predictions_path"], parse_dates=["event_time"], float_precision="round_trip")
     train_split = pd.read_csv(train_result["train_split_path"], parse_dates=["event_time"])
     test_split = pd.read_csv(train_result["test_split_path"], parse_dates=["event_time"])
     drift = drift_report(train_split, test_split, train_result["feature_names"][:8])
 
-    # 4. Specialty improvements.
-    preds, residual_metrics = apply_residual_correction(
-        preds, capacity_fraction=float(model_config.get("review_capacity_fraction", 0.05))
+    # 4. Evaluate the serialized policy, including all validation-fitted transformations.
+    preds, residual_metrics, envelope_metrics, final_policy_metrics = evaluate_operating_policy(
+        policy, preds, capacity
     )
-    preds, envelope_metrics = apply_risk_envelope_pruning(
-        preds, capacity_fraction=float(model_config.get("review_capacity_fraction", 0.05))
-    )
-    preds, final_policy_metrics = select_final_policy(
-        preds,
-        ["score_operating_champion", "score_residual_corrected", "score_envelope_pruned"],
-        capacity_fraction=float(model_config.get("review_capacity_fraction", 0.05)),
-    )
-    # Inherit latency proxy from the selected operating champion for local specialty policies.
-    final_policy_metrics["p95_latency_ms_proxy"] = baseline_metrics_latency = (
-        train_result["results"].get(train_result["best_model_name"], {}).get("p95_latency_ms_proxy", 50)
-    )
-    residual_metrics["p95_latency_ms_proxy"] = baseline_metrics_latency
-    envelope_metrics["p95_latency_ms_proxy"] = baseline_metrics_latency
+    timings = []
+    for i in range(min(100, len(preds))):
+        row = preds.iloc[[i]][train_result["feature_names"]]
+        start = time.perf_counter()
+        score = policy.predict_proba(row)[0, 1]
+        timings.append((time.perf_counter() - start) * 1000)
+        if not np.isclose(score, preds.iloc[i]["score_final_operating_policy"]):
+            raise ValueError("The serialized policy does not reproduce its batch score.")
+    final_policy_metrics["p95_latency_ms"] = float(np.percentile(timings, 95))
+    final_policy_metrics["latency_sample_count"] = len(timings)
     preds.to_csv(OUTPUTS / "test_predictions_with_specialty.csv", index=False)
     stress_tests = run_score_stress_tests(
         preds,
         "score_final_operating_policy",
-        capacity_fraction=float(model_config.get("review_capacity_fraction", 0.05)),
+        capacity_fraction=capacity,
     )
     explainability = compute_feature_importance(train_result["model_path"], test_split, OUTPUTS)
     monitoring_baseline = build_monitoring_baseline(train_split, preds, train_result["feature_names"], OUTPUTS)
     batch_scoring = build_batch_scoring_sample(preds, OUTPUTS / "batch_scoring_sample.csv")
 
+    online_meta["sqlite_path"] = str(Path(online_meta["sqlite_path"]).relative_to(ROOT))
+    for artifact in [batch_scoring, explainability]:
+        artifact["artifact"] = str(Path(artifact["artifact"]).relative_to(ROOT))
+
     # 5. KPI simulator and release gates.
-    kpi = simulate_policy_scenarios(preds, capacity_fraction=float(model_config.get("review_capacity_fraction", 0.05)))
+    kpi = simulate_policy_scenarios(preds, capacity_fraction=capacity)
     kpi.to_csv(OUTPUTS / "kpi_policy_scenarios.csv", index=False)
     final_metrics = final_policy_metrics
     baseline_metrics = train_result["results"].get(train_result["best_model_name"], {})
+    # Evaluate evidence support before the release decision.
+    cfpb_path = dataset_config.get("local_optional_paths", {}).get("cfpb_csv")
+    cfpb = load_or_generate_cfpb_sample(cfpb_path)
+    (DATA / "raw_sample").mkdir(exist_ok=True)
+    cfpb.to_csv(DATA / "raw_sample" / "cfpb_style_narratives.csv", index=False)
+    nlp_smoke = run_transformer_routing_smoke(cfpb, OUTPUTS / "nlp_routing_predictions.csv")
+    top_cases = preds.sort_values("score_final_operating_policy", ascending=False).head(5)
+    rag_samples = []
+    for _, row in top_cases.iterrows():
+        query = f"payment transaction risk amount {row['amount']}"
+        evidence = retrieve_evidence(query, cfpb, k=3)
+        case = {"event_id": row["event_id"], "score": float(row["score_final_operating_policy"])}
+        rag_samples.append({"case": case, "evidence": evidence, "investigation": summarize_case(case, evidence)})
+    write_json(OUTPUTS / "rag_samples.json", rag_samples)
+
+    final_metrics["feature_null_rate"] = feature_validation["feature_null_rate_max"]
+    final_metrics["unsupported_claim_rate"] = float(np.mean([
+        sample["investigation"]["unsupported_claim_flag"] for sample in rag_samples
+    ]))
     release = evaluate_release_gates(final_metrics, baseline_metrics, gates)
+    if preds["risk_label"].nunique() < 2 or capacity != 0.05:
+        release["decision"] = "BLOCK"
+        release["pass_flags"]["two_classes_at_configured_5pct_capacity"] = False
 
     # 6. SageMaker-compatible artifacts.
     build_sagemaker_compatible_pipeline_spec(DATA / "model_registry" / "sagemaker_compatible_pipeline.json")
@@ -143,7 +175,7 @@ def main():
     )
     register_local_model_package(
         DATA / "model_registry" / "model_package.json",
-        train_result["model_path"],
+        str(policy_path.relative_to(ROOT)),
         final_metrics,
         approval,
         train_result["feature_names"],
@@ -156,21 +188,7 @@ def main():
         },
     )
 
-    # 7. RAG investigation sample.
-    cfpb_path = dataset_config.get("local_optional_paths", {}).get("cfpb_csv")
-    cfpb = load_or_generate_cfpb_sample(cfpb_path)
-    cfpb.to_csv(DATA / "raw_sample" / "cfpb_style_narratives.csv", index=False)
-    nlp_smoke = run_transformer_routing_smoke(cfpb, OUTPUTS / "nlp_routing_predictions.csv")
-    top_cases = preds.sort_values("score_envelope_pruned", ascending=False).head(5)
-    rag_samples = []
-    for _, row in top_cases.iterrows():
-        query = f"{row.get('fraud_type_proxy', '')} payment risk amount {row.get('amount')} rejected {row.get('rejected_flag')}"
-        evidence = retrieve_evidence(query, cfpb, k=3)
-        case = {"event_id": row["event_id"], "score": float(row["score_envelope_pruned"])}
-        rag_samples.append({"case": case, "evidence": evidence, "investigation": summarize_case(case, evidence)})
-    write_json(OUTPUTS / "rag_samples.json", rag_samples)
-
-    # 8. Reports.
+    # 7. Reports.
     artifacts = {
         "schema_validation": schema_validation,
         "public_benchmark_status": public_benchmark_status,
@@ -187,6 +205,13 @@ def main():
         "batch_scoring": batch_scoring,
         "model_results": train_result["results"],
         "model_selection": {
+            "splits": train_result["splits"],
+            "selection_split": "validation",
+            "selected_policy": policy.selected_column,
+            "residual_alpha": policy.alpha,
+            "envelope_thresholds": policy.thresholds,
+            "envelope_weights": policy.weights,
+            "validation_metrics": train_result["validation_metrics"],
             "best_pr_auc_model_name": train_result.get("best_pr_auc_model_name"),
             "policy_model_name": train_result.get("policy_model_name"),
             "selected_operating_champion": train_result.get("best_model_name"),

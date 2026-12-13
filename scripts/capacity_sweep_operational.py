@@ -134,13 +134,13 @@ def capacity_metrics(y_true, score, amount, capacity: float) -> dict:
 def _capacity_rows(y_true, score, amount, capacities) -> list[dict]:
     y_true = np.asarray(y_true).astype(int)
     amount = np.asarray(amount)
-    order = np.argsort(-np.asarray(score))
+    order = np.argsort(-np.asarray(score), kind="stable")
     n = len(y_true)
     true_fraud_count = int(y_true.sum())
     total_fraud_loss = float(amount[y_true == 1].sum())
     rows = []
     for capacity in capacities:
-        reviewed_count = max(1, int(n * capacity))
+        reviewed_count = max(1, int(np.ceil(n * capacity)))
         top_idx = order[:reviewed_count]
         reviewed_fraud_count = int(y_true[top_idx].sum())
         captured_loss = float(amount[top_idx][y_true[top_idx] == 1].sum())
@@ -341,7 +341,7 @@ def run_capacity_sweep(dataset: str, max_rows: int | None):
     md.append(f"- loaded_rows: {len(df)}")
     md.append(f"- test_rows: {len(test)}")
     md.append(f"- runtime_seconds: {runtime:.2f}")
-    md.append("- split: temporal 60/20/20 train/validation/test")
+    md.append("- split: temporal 60/20/20 targets with complete time blocks")
     md.append(f"- best_base_model_by_validation_pr_auc: {best_base}")
     md.append(f"- selected_alpha_from_validation: {best_alpha}")
     md.append("- claim boundary: public/proxy benchmark only, not JPMC or proprietary bank data\n")

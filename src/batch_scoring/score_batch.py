@@ -22,14 +22,14 @@ def build_batch_scoring_sample(
 
     keep = [
         c
-        for c in ["event_id", "event_time", "dataset_source", "fraud_type_proxy", "amount", "risk_label", score_col]
+        for c in ["event_id", "event_time", "dataset_source", "amount", score_col]
         if c in work.columns
     ]
     out = work[keep].copy()
     out["decision"] = out[score_col].apply(decision)
     out["decision_reason"] = out.apply(
         lambda r: (
-            f"score={r[score_col]:.3f}; amount={r.get('amount', 0):.2f}; proxy={r.get('fraud_type_proxy', 'unknown')}"
+            f"score={r[score_col]:.3f}; amount={r.get('amount', 0):.2f}"
         ),
         axis=1,
     )

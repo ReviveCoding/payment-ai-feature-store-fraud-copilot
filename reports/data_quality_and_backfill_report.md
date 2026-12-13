@@ -6,8 +6,8 @@
 {
   "status": "PASS",
   "rows": {
-    "events": 6250,
-    "features": 6250
+    "events": 2500,
+    "features": 2500
   },
   "null_rates": {
     "events": {
@@ -34,29 +34,23 @@
     "features": 0.0
   },
   "amount_stats": {
-    "min": 1.896,
-    "p50": 424.935,
-    "p95": 140185.8599999985,
-    "max": 3776389.09,
+    "min": 25.6,
+    "p50": 781.86,
+    "p95": 5198.355499999984,
+    "max": 47278.71,
     "non_positive_rate": 0.0
   },
   "source_counts": {
     "events": {
       "paysim_style_sample": 1378,
-      "ieee_cis_public": 1250,
-      "baf_public": 1250,
-      "paysim_public": 1250,
       "baf_style_sample": 1122
     },
     "features": {
       "paysim_style_sample": 1378,
-      "ieee_cis_public": 1250,
-      "baf_public": 1250,
-      "paysim_public": 1250,
       "baf_style_sample": 1122
     }
   },
-  "deterministic_feature_hash": "0b1153b89a525c95f91f9eb08c2845662ad503e6393eb0cc99ddd8f21f2e6118",
+  "deterministic_feature_hash": "e250359a0991a5a586e90134e4230062af45c2f29359df58acb3cd378f84f87b",
   "checks": {
     "required_event_columns_present": true,
     "required_feature_columns_present": true,
@@ -76,10 +70,10 @@
 ```json
 {
   "status": "PASS",
-  "first_rows": 6250,
-  "second_rows": 6250,
-  "first_hash": "c66bb4b99109f7a07962854b7bc1f6de0c4e3f2e5fe73575b012a6af61f42e72",
-  "second_hash": "c66bb4b99109f7a07962854b7bc1f6de0c4e3f2e5fe73575b012a6af61f42e72",
+  "first_rows": 2500,
+  "second_rows": 2500,
+  "first_hash": "71de5f5f15b38d0b043242672a94ff34e740179cf2a7d58afcef1f38a54434b5",
+  "second_hash": "71de5f5f15b38d0b043242672a94ff34e740179cf2a7d58afcef1f38a54434b5",
   "rule": "A deterministic rerun over the same inputs should produce identical feature hashes and row counts."
 }
 ```

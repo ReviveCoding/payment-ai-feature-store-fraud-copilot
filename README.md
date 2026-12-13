@@ -34,6 +34,16 @@ The project is designed to show core skills for applied AI/ML in payments:
 
 This project **does not** use proprietary bank data, JPMorgan Chase data, real customer data, or production payment data. It uses small generated/public-style samples and, when available locally, synthetic ISO 20022 payment data. AWS artifacts are local, AWS-patterned, EMR-compatible, and SageMaker-compatible unless explicitly run on AWS.
 
+## Evaluation protocol and result scope
+
+The checked-in demo was rebuilt from 2,500 generated events. It uses 1,375 training events, 500 validation events and 625 test events. The split keeps tied timestamps together. Entity histories use strictly earlier events within each source. The current transaction's status and processing duration are unavailable to the model. ISO status proxies are excluded from the fraud cohort.
+
+The model, calibration option, residual blend, envelope cutoffs and final policy are selected on validation. The fitted base model and all policy settings are serialized together in `models/final_operating_policy.joblib` by `make run-demo`. The local registry points to this artifact. The test labels are used for reporting and release checks.
+
+The validation-selected residual policy had average precision 0.4843 and captured 84.10% of labeled fraud amount in the top 32 of 625 test cases. The local release decision was BLOCK. All five investigation samples abstained due to insufficient evidence. This gate counts those flags conservatively. The report availability check and unit tests are separate from the release decision.
+
+The committed external benchmark files named `full_benchmark_operational_*`, `capacity_sweep_*` and the timestamped Spark report and registry are historical. Their prior feature or split logic used future information. They do not establish performance for this version. To refresh them, supply the original public datasets in `configs/dataset_sources.yaml` and rerun the operational and capacity scripts for each dataset. Spark requires PySpark and the original PaySim CSV.
+
 ## Quick start
 
 ```bash

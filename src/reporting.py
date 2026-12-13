@@ -184,7 +184,7 @@ These artifacts demonstrate deployment readiness and platform awareness. They do
                     "fraud_loss_capture_rate",
                     "brier",
                     "ece",
-                    "p95_latency_ms_proxy",
+                    "p95_latency_ms",
                 ]
             }
         )
@@ -202,24 +202,24 @@ These artifacts demonstrate deployment readiness and platform awareness. They do
                     "fraud_loss_capture_rate",
                     "brier",
                     "ece",
-                    "p95_latency_ms_proxy",
+                    "p95_latency_ms",
                     "risk_region_f1_amount",
                 ]
             }
         )
         rows.append(row)
-    ablation = pd.DataFrame(rows)
+    ablation = pd.DataFrame(rows).fillna("")
     (reports / "baseline_vs_specialty_ablation_report.md").write_text(
         f"""
 # Baseline vs Specialty Ablation Report
 
-This report compares vanilla fraud-risk baselines against specialty reliability upgrades.
+These are test metrics. Model selection, calibration choice, blend weights, envelope thresholds and policy selection are frozen before test evaluation. Only the final serialized policy has measured single-row p95 latency in milliseconds.
 
 {md_table(ablation)}
 
 ## Interpretation
 
-The project treats improvements broadly: PR-AUC, Precision@review capacity, fraud-loss capture, calibration, and review-burden tradeoffs are all decision-relevant. The final release decision is made through the KPI simulator and release gates rather than a single AUC metric.
+The project treats improvements broadly: PR-AUC, Precision@review capacity, fraud-loss capture, calibration, and review-burden tradeoffs are all decision-relevant. The release gates evaluate the frozen policy and its supporting evidence.
 """.strip()
         + "\n",
         encoding="utf-8",
@@ -237,7 +237,7 @@ This project separates statistical ranking performance from operating-policy use
 {json.dumps(selection, indent=2)}
 ```
 
-- `best_pr_auc_model_name` is the model with the strongest PR-AUC.
+- `best_pr_auc_model_name` is the model with the strongest validation PR-AUC.
 - `policy_model_name` is selected using a fraud-operations utility that balances PR-AUC, Precision@review capacity, fraud-loss capture, and calibration.
 - `selected_operating_champion` is the score source used by downstream residual correction and risk-envelope pruning.
 """.strip()
@@ -399,7 +399,7 @@ Decision: **{release.get("decision", "UNKNOWN")}**
 {json.dumps(release, indent=2)}
 ```
 
-This decision is for the local reference framework only. It is not a production approval.
+The unsupported-claim gate counts investigations flagged for insufficient evidence, including abstentions. The demo checks five cases. This decision applies only to the local reference framework.
 """.strip()
         + "\n",
         encoding="utf-8",
@@ -456,7 +456,7 @@ Production fraud decisions, real customer decisions, or regulatory approval.
 
 ## Data
 
-Generated public-style fraud data and synthetic ISO 20022 payment events when available locally.
+Generated public-style fraud data and optional public benchmarks. ISO status proxies are excluded from the fraud training and evaluation cohort.
 
 ## Metrics
 
@@ -494,7 +494,7 @@ Public/proxy/synthetic data cannot fully represent proprietary payment networks,
         """
 # Stakeholder Summary
 
-The recommended policy is based on the highest KPI decision score and release-gate outcome. The framework prioritizes fraud-loss capture, calibration, review burden, and operational transparency over a single aggregate accuracy metric.
+Policy selection uses validation utility. Test KPI scores are descriptive and the release gates evaluate the frozen policy. The framework prioritizes fraud-loss capture, calibration, review burden, and operational transparency over a single aggregate accuracy metric.
 
 See `release_decision.md` for the final local reference decision.
 """.strip()
@@ -540,11 +540,11 @@ The default demo uses generated public-style payment fraud samples, generated CF
 
 Controls included:
 
-- temporal split for evaluation
-- prior-only cumulative account features
-- point-in-time validation where `txn_count_prior` equals prior account events
-- status features are synthetic/proxy and documented
-- no post-review production labels are used
+- Equal timestamps stay in one partition. Account, device and counterparty histories use only earlier events within the same source.
+- Account amount normalization uses prior observations. Prior failures enter history after the processing interval ends.
+- Current payment status, processing time and fraud-type proxies are excluded from model and policy inputs.
+- Validation selects the model, calibration option, residual blend, envelope weights, thresholds and final policy.
+- The serialized final policy scores test events without labels. The test labels are used for reporting and release checks.
 """.strip()
         + "\n",
         encoding="utf-8",

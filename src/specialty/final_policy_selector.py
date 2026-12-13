@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
 from src.modeling.metrics import evaluate_scores
@@ -18,7 +17,7 @@ def operating_utility(metrics: dict) -> float:
 def select_final_policy(
     preds: pd.DataFrame, candidate_score_cols: list[str], capacity_fraction: float = 0.05
 ) -> tuple[pd.DataFrame, dict]:
-    """Select the final operating score from champion/challenger candidates.
+    """Select the final operating score on validation predictions only.
 
     This prevents an experimental specialty module from degrading the final release
     if it improves one metric but worsens calibration or review utility.

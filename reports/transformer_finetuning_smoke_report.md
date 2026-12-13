@@ -4,9 +4,22 @@ This report addresses the JD signal around NLP, LLMs, Transformers, and fine-tun
 
 ```json
 {
-  "status": "SKIPPED",
-  "reason": "no multi-class routing label found",
-  "transformers_available": false
+  "status": "PASS",
+  "mode": "tfidf_logistic_fallback",
+  "transformers_available": false,
+  "label": "issue",
+  "rows": 120,
+  "classes": [
+    "account access",
+    "fraud alert",
+    "incorrect fee",
+    "transfer delay",
+    "unauthorized transaction"
+  ],
+  "accuracy": 1.0,
+  "macro_f1": 1.0,
+  "train_time_sec": 0.00453694400130189,
+  "claim_boundary": "This is an offline NLP routing smoke test. It is not a production LLM/fine-tuning run. If transformers/local model weights are available, this module can be extended to DistilBERT/MiniLM fine-tuning."
 }
 ```
 
