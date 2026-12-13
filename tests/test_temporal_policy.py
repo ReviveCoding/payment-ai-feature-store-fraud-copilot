@@ -39,6 +39,15 @@ def test_history_uses_strictly_earlier_events_across_accounts_and_timestamp_ties
     assert not validate_point_in_time(features)["point_in_time_valid"]
 
 
+def test_microsecond_event_times_and_fractional_processing_durations():
+    raw = generate_public_style_fraud_sample(n=3).assign(
+        event_time=np.array([0, 1, 2], dtype="datetime64[us]"),
+        dataset_source="one", account_id_hash="same",
+        payment_status=["RJCT", "ACSP", "ACSP"], processing_time_secs=[0.0000015, 0.0, 0.0],
+    )
+    assert build_features(raw)["failed_txn_count_prior"].tolist() == [0, 0, 1]
+
+
 def test_decision_inputs_exclude_outcomes_and_iso_status_labels(tmp_path):
     raw = generate_public_style_fraud_sample(n=6)
     before = build_training_set(build_features(raw))

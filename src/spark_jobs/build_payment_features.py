@@ -14,7 +14,9 @@ def build_features_pandas(events: pd.DataFrame) -> pd.DataFrame:
     A PySpark production extension would use equivalent window functions.
     """
     df = events.copy()
-    df["event_time"] = pd.to_datetime(df["event_time"])
+    # Fractional processing durations can promote microsecond inputs to nanoseconds.
+    # Both as-of keys need the same resolution without rounding completion times.
+    df["event_time"] = pd.to_datetime(df["event_time"]).dt.as_unit("ns")
     df = df.sort_values(["event_time", "event_id"], kind="stable").reset_index(drop=True)
     df["amount_log"] = np.log1p(df["amount"].clip(lower=0))
     debtor = df.get("debtor_country", pd.Series("UNK", index=df.index)).astype(str)
