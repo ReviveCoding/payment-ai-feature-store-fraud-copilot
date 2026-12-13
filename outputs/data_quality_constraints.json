@@ -1,14 +1,14 @@
 {
   "amount": {
     "max_missing_rate": 0.2,
-    "expected_min": 14.24292,
-    "expected_max": 643418.6286000095,
+    "expected_min": 79.448,
+    "expected_max": 14516.791999999992,
     "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
   },
   "amount_log": {
     "max_missing_rate": 0.2,
-    "expected_min": 2.724111261680604,
-    "expected_max": 13.374433825529914,
+    "expected_min": 4.387567760539901,
+    "expected_max": 9.582782012746474,
     "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
   },
   "cross_border_flag": {
@@ -20,31 +20,31 @@
   "rule_risk_prior": {
     "max_missing_rate": 0.2,
     "expected_min": 0.1978161114414182,
-    "expected_max": 0.5866175789173301,
+    "expected_max": 0.7685247834990178,
     "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
   },
   "txn_count_prior": {
     "max_missing_rate": 0.2,
     "expected_min": 0.0,
-    "expected_max": 315.0,
+    "expected_max": 8.0,
     "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
   },
   "amount_sum_prior": {
     "max_missing_rate": 0.2,
     "expected_min": 0.0,
-    "expected_max": 45447.000000000015,
+    "expected_max": 25950.637599999984,
     "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
   },
   "failed_txn_rate_prior": {
     "max_missing_rate": 0.2,
     "expected_min": 0.0,
-    "expected_max": 0.25,
+    "expected_max": 0.5,
     "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
   },
   "amount_zscore_account": {
     "max_missing_rate": 0.2,
-    "expected_min": -0.019249302429484354,
-    "expected_max": 4.762853153615226,
+    "expected_min": -3.965380193079164,
+    "expected_max": 38.519444414479885,
     "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
   },
   "new_device_flag": {
@@ -63,18 +63,6 @@
     "max_missing_rate": 0.2,
     "expected_min": 0.0,
     "expected_max": 1.0,
-    "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
-  },
-  "rejected_flag": {
-    "max_missing_rate": 0.2,
-    "expected_min": 0.0,
-    "expected_max": 0.0,
-    "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
-  },
-  "processing_time_secs": {
-    "max_missing_rate": 0.2,
-    "expected_min": 0.0,
-    "expected_max": 13.889800000000024,
     "monitoring_action": "review_if_outside_range_or_missing_rate_exceeds_threshold"
   }
 }

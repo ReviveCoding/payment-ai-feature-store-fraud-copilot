@@ -4,14 +4,14 @@ Population Stability Index (PSI) is calculated on the temporal train/test split 
 
 ```json
 {
-  "amount": 2.709243172613695,
-  "amount_log": 2.709243172613695,
+  "amount": 0.011630260879112056,
+  "amount_log": 0.011630260879112056,
   "cross_border_flag": 0.0,
-  "rule_risk_prior": 2.474241772034097,
-  "txn_count_prior": 10.099949005734837,
-  "amount_sum_prior": 7.532884503494819,
+  "rule_risk_prior": 0.7256386140261486,
+  "txn_count_prior": 4.92136638473868,
+  "amount_sum_prior": 4.309318323133985,
   "failed_txn_rate_prior": 0.0,
-  "amount_zscore_account": 2.7071547169146606
+  "amount_zscore_account": 0.9383167551568087
 }
 ```
 

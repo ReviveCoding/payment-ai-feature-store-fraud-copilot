@@ -1,5 +1,7 @@
 # Full/Large Benchmark Operational Report: baf
 
+> Historical result. This run predates the event-time and feature corrections. Rebuild with the original external dataset before using these metrics.
+
 ## Run Configuration
 
 - dataset: baf

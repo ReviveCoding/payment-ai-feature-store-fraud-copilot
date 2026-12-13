@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -12,11 +13,15 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score, brier_score_loss, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.feature_store.temporal import prior_history, split_by_time
+
 REPORTS = ROOT / "reports"
 OUTPUTS = ROOT / "outputs"
 
@@ -77,8 +82,8 @@ def load_baf(path: Path, max_rows: int | None) -> pd.DataFrame:
             break
 
     event_time = df["month"] if "month" in df.columns else pd.Series(np.arange(len(df)))
-    payment_type = df["source"] if "source" in df.columns else "account_opening"
-    device = df["device_os"] if "device_os" in df.columns else "unknown"
+    payment_type = df["source"] if "source" in df.columns else pd.Series("account_opening", index=df.index)
+    device = df["device_os"] if "device_os" in df.columns else pd.Series("unknown", index=df.index)
 
     out = pd.DataFrame(
         {
@@ -110,9 +115,9 @@ def load_ieee(path: Path, max_rows: int | None) -> pd.DataFrame:
                 0
             ),
             "amount": pd.to_numeric(df["TransactionAmt"], errors="coerce").fillna(0),
-            "payment_type": df.get("ProductCD", "unknown").astype(str),
+            "payment_type": df.get("ProductCD", pd.Series("unknown", index=df.index)).astype(str),
             "account_id": df.get("card1", pd.Series(np.arange(len(df)))).astype(str),
-            "counterparty_id": df.get("addr1", "unknown").astype(str),
+            "counterparty_id": df.get("addr1", pd.Series("unknown", index=df.index)).astype(str),
             "label": pd.to_numeric(df["isFraud"], errors="coerce").fillna(0).astype(int),
         }
     )
@@ -120,21 +125,21 @@ def load_ieee(path: Path, max_rows: int | None) -> pd.DataFrame:
 
 
 def add_operational_features(df: pd.DataFrame) -> pd.DataFrame:
-    df = df.copy()
-    df = df.sort_values(["event_time"]).reset_index(drop=True)
+    df = df.sort_values("event_time", kind="stable").reset_index(drop=True)
 
     df["amount"] = pd.to_numeric(df["amount"], errors="coerce").fillna(0)
     df["amount_log"] = np.log1p(np.clip(df["amount"], 0, None))
-    df["high_amount_flag"] = (df["amount"] >= df["amount"].quantile(0.95)).astype(int)
-
-    df["account_txn_count_prior"] = df.groupby("account_id").cumcount()
-    df["counterparty_txn_count_prior"] = df.groupby("counterparty_id").cumcount()
+    # Every row in the same time block sees the same strictly earlier distribution.
+    first = ~df["event_time"].duplicated()
+    cutoff = df["amount"].expanding().quantile(0.95).shift().where(first).ffill()
+    df["high_amount_flag"] = (df["amount"] >= cutoff).astype(int)
+    count, sums = prior_history(df, "account_id", ["amount"])
+    df["account_txn_count_prior"] = count
+    df["counterparty_txn_count_prior"], _ = prior_history(df, "counterparty_id")
     df["new_counterparty_flag"] = (df["counterparty_txn_count_prior"] == 0).astype(int)
-
-    account_cumsum = df.groupby("account_id")["amount"].cumsum() - df["amount"]
-    prior_count = df["account_txn_count_prior"].replace(0, np.nan)
-    df["account_amount_mean_prior"] = (account_cumsum / prior_count).fillna(df["amount"].median())
-    df["amount_ratio_to_prior_mean"] = df["amount"] / (df["account_amount_mean_prior"].abs() + 1.0)
+    mean = sums["amount"] / count.clip(lower=1)
+    df["account_amount_mean_prior"] = mean
+    df["amount_ratio_to_prior_mean"] = (df["amount"] / (mean.abs() + 1)).where(count > 0, 1.0)
 
     risk_prior_raw = (
         0.35 * df["high_amount_flag"]
@@ -147,11 +152,7 @@ def add_operational_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def temporal_split(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    df = df.sort_values("event_time").reset_index(drop=True)
-    n = len(df)
-    train_end = int(n * 0.60)
-    val_end = int(n * 0.80)
-    return df.iloc[:train_end].copy(), df.iloc[train_end:val_end].copy(), df.iloc[val_end:].copy()
+    return split_by_time(df, validation_fraction=0.2, test_fraction=0.2)
 
 
 def build_preprocessor():
@@ -191,8 +192,8 @@ def evaluate(y_true, score, amount, capacity: float = 0.05) -> dict:
     score = np.asarray(score)
     amount = np.asarray(amount)
 
-    k = max(1, int(len(y_true) * capacity))
-    top_idx = np.argsort(-score)[:k]
+    k = max(1, int(np.ceil(len(y_true) * capacity)))
+    top_idx = np.argsort(-score, kind="stable")[:k]
 
     positives = max(1, y_true.sum())
     fraud_loss_total = amount[y_true == 1].sum()
@@ -309,7 +310,7 @@ def write_report(dataset: str, mode: str, max_rows: int | None, rows: int, resul
     md.append(f"- max_rows: {max_rows if max_rows else 'full'}")
     md.append(f"- loaded_rows: {rows}")
     md.append(f"- runtime_seconds: {runtime_seconds:.2f}")
-    md.append("- split: temporal 60/20/20 train/validation/test")
+    md.append("- split: temporal 60/20/20 targets with complete time blocks")
     md.append("- claim boundary: public/proxy benchmark only, not JPMC or proprietary bank data\n")
 
     md.append("## Test Metrics\n")

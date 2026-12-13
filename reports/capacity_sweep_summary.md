@@ -1,5 +1,7 @@
 # Capacity Sweep Summary
 
+> Historical result. This run predates the event-time and feature corrections. Rebuild with the original external dataset before using these metrics.
+
 This report aggregates Top 1%, 2%, 5%, and 10% review-capacity results across public/proxy benchmarks.
 
 ## Capacity-specific Winners

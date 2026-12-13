@@ -6,9 +6,10 @@
   "rows_scored": 50,
   "score_column": "score_final_operating_policy",
   "decision_counts": {
-    "human_review": 50
+    "auto_approve": 26,
+    "human_review": 24
   },
-  "artifact": "C:\\Users\\bjw-0\\Downloads\\payment-ai-feature-store-fraud-copilot\\outputs\\batch_scoring_sample.csv",
+  "artifact": "outputs/batch_scoring_sample.csv",
   "claim_boundary": "Offline batch scoring sample only. Not a production decision service."
 }
 ```

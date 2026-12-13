@@ -1,5 +1,6 @@
 random_seed: 42
 sample_size: 2500
+temporal_validation_fraction: 0.20
 temporal_test_fraction: 0.25
 review_capacity_fraction: 0.05
 specialty:

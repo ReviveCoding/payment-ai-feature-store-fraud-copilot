@@ -13,39 +13,25 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.feature_store.point_in_time_join import MODEL_FEATURES
+from src.feature_store.temporal import split_by_time
 from src.modeling.metrics import evaluate_scores
+from src.specialty.final_policy_selector import operating_utility
 
 
-def temporal_split(df: pd.DataFrame, test_fraction: float = 0.25):
-    df = df.sort_values("event_time").reset_index(drop=True)
-    cut = int(len(df) * (1 - test_fraction))
-    return df.iloc[:cut].copy(), df.iloc[cut:].copy()
-
-
-def _policy_utility(metrics: dict) -> float:
-    """Operating utility used for champion selection in fraud-review settings.
-
-    We keep PR-AUC visible, but do not let it dominate operational metrics. This
-    favors models that capture fraud loss within review capacity while remaining
-    reasonably calibrated.
-    """
-    return float(
-        0.30 * metrics.get("pr_auc", 0.0)
-        + 0.25 * metrics.get("precision_at_capacity", 0.0)
-        + 0.30 * metrics.get("fraud_loss_capture_rate", 0.0)
-        - 0.15 * metrics.get("ece", 1.0)
-    )
+def temporal_split(df: pd.DataFrame, test_fraction: float = 0.25, validation_fraction: float = 0.20):
+    return split_by_time(df, validation_fraction, test_fraction)
 
 
 def train_vanilla_models(
-    training_set: pd.DataFrame, model_dir: str | Path, test_fraction: float = 0.25, capacity_fraction: float = 0.05
+    training_set: pd.DataFrame, model_dir: str | Path, test_fraction: float = 0.25,
+    capacity_fraction: float = 0.05, validation_fraction: float = 0.20,
 ) -> dict:
     model_dir = Path(model_dir)
     model_dir.mkdir(parents=True, exist_ok=True)
-    train, test = temporal_split(training_set, test_fraction)
+    train, validation, test = temporal_split(training_set, test_fraction, validation_fraction)
     X_train, y_train = train[MODEL_FEATURES], train["risk_label"].astype(int)
-    X_test, y_test = test[MODEL_FEATURES], test["risk_label"].astype(int)
-    amount_test = test["amount"].values
+    if y_train.nunique() != 2 or validation["risk_label"].nunique() != 2:
+        raise ValueError("Training and policy validation each require both classes.")
 
     candidates = {
         "logistic_regression": Pipeline(
@@ -75,78 +61,74 @@ def train_vanilla_models(
     except Exception:
         pass
 
-    results = {}
     fitted_models = {}
-    scores_by_model = {}
-    best_pr_name = None
-    best_pr = -1.0
-    for name, model in candidates.items():
-        t0 = time.perf_counter()
+    validation_scores = {}
+    validation_metrics = {}
+    timings = {}
+
+    def fit_and_validate(name, model):
+        started = time.perf_counter()
         model.fit(X_train, y_train)
-        train_time = time.perf_counter() - t0
-        t1 = time.perf_counter()
-        score = model.predict_proba(X_test)[:, 1]
-        latency_ms = (time.perf_counter() - t1) * 1000 / max(1, len(X_test))
-        metrics = evaluate_scores(y_test, score, amount_test, capacity_fraction)
-        metrics["train_time_sec"] = float(train_time)
-        metrics["p95_latency_ms_proxy"] = float(latency_ms * 1.5)
-        metrics["policy_utility"] = _policy_utility(metrics)
-        results[name] = metrics
+        timings[name] = time.perf_counter() - started
+        score = model.predict_proba(validation[MODEL_FEATURES])[:, 1]
+        metrics = evaluate_scores(validation["risk_label"], score, validation["amount"], capacity_fraction)
+        metrics["policy_utility"] = operating_utility(metrics)
         fitted_models[name] = model
-        scores_by_model[name] = score
-        if metrics["pr_auc"] > best_pr:
-            best_pr = metrics["pr_auc"]
-            best_pr_name = name
+        validation_scores[name] = score
+        validation_metrics[name] = metrics
 
-    # Select operating champion by policy utility, not only by PR-AUC.
-    policy_model_name = max(results, key=lambda n: results[n]["policy_utility"])
-    policy_model = fitted_models[policy_model_name]
-    policy_score = scores_by_model[policy_model_name]
+    for name, model in candidates.items():
+        fit_and_validate(name, model)
+    best_pr_name = max(candidates, key=lambda name: validation_metrics[name]["pr_auc"])
+    policy_model_name = max(candidates, key=lambda name: validation_metrics[name]["policy_utility"])
 
-    # Calibrate the operating champion to improve score reliability.
-    calibrated = CalibratedClassifierCV(policy_model, cv=3, method="sigmoid")
-    calibrated.fit(X_train, y_train)
-    cal_score = calibrated.predict_proba(X_test)[:, 1]
-    cal_metrics = evaluate_scores(y_test, cal_score, amount_test, capacity_fraction)
-    cal_metrics["base_model"] = policy_model_name
-    cal_metrics["p95_latency_ms_proxy"] = results[policy_model_name]["p95_latency_ms_proxy"] * 1.2
-    cal_metrics["policy_utility"] = _policy_utility(cal_metrics)
-    results["calibrated_operating_champion"] = cal_metrics
+    # Calibrate on the last part of training only. Keep event-time ties together.
+    cal_name = "calibrated_operating_champion"
+    split = train["event_time"].searchsorted(train["event_time"].iloc[int(len(train) * 0.8)])
+    if y_train.iloc[:split].nunique() == 2 and y_train.iloc[split:].nunique() == 2:
+        folds = [(np.arange(split), np.arange(split, len(train)))]
+        calibrated = CalibratedClassifierCV(candidates[policy_model_name], cv=folds, ensemble=True, method="sigmoid")
+        fit_and_validate(cal_name, calibrated)
+        validation_metrics[cal_name]["base_model"] = policy_model_name
+    downstream_name = max(fitted_models, key=lambda name: validation_metrics[name]["policy_utility"])
+    joblib.dump(fitted_models[downstream_name], model_dir / "operating_champion.joblib")
 
-    # Keep the better of calibrated and raw policy champion for downstream specialty.
-    if cal_metrics["policy_utility"] >= results[policy_model_name]["policy_utility"]:
-        downstream_score = cal_score
-        downstream_name = "calibrated_operating_champion"
-        downstream_model = calibrated
-        downstream_latency = cal_metrics["p95_latency_ms_proxy"]
-    else:
-        downstream_score = policy_score
-        downstream_name = policy_model_name
-        downstream_model = policy_model
-        downstream_latency = results[policy_model_name]["p95_latency_ms_proxy"]
+    def predictions(frame, scores):
+        output = frame.copy()
+        for name, score in scores.items():
+            output[f"score_{name}"] = score
+        output["score_pr_auc_best"] = scores[best_pr_name]
+        output["score_policy_best"] = scores[policy_model_name]
+        if cal_name in scores:
+            output["score_calibrated"] = scores[cal_name]
+        output["score_operating_champion"] = scores[downstream_name]
+        return output
 
-    joblib.dump(downstream_model, model_dir / "operating_champion.joblib")
-    test_out = test.copy()
-    for name, score in scores_by_model.items():
-        test_out[f"score_{name}"] = score
-    test_out["score_pr_auc_best"] = scores_by_model[best_pr_name]
-    test_out["score_policy_best"] = policy_score
-    test_out["score_calibrated"] = cal_score
-    test_out["score_operating_champion"] = downstream_score
-    test_out.to_csv(model_dir / "test_predictions.csv", index=False)
-    train.to_csv(model_dir / "train_split.csv", index=False)
-    test.to_csv(model_dir / "test_split.csv", index=False)
-
-    champion_metrics = results[downstream_name].copy()
-    champion_metrics["champion_score_column"] = "score_operating_champion"
-    results["selected_operating_champion"] = champion_metrics
+    predictions(validation, validation_scores).to_csv(model_dir / "validation_predictions.csv", index=False)
+    results, test_scores = {}, {}
+    for name, model in fitted_models.items():
+        score = model.predict_proba(test[MODEL_FEATURES])[:, 1]
+        test_scores[name] = score
+        metrics = evaluate_scores(test["risk_label"], score, test["amount"], capacity_fraction)
+        metrics["policy_utility"] = operating_utility(metrics)
+        metrics["train_time_sec"] = timings[name]
+        results[name] = metrics
+    results["selected_operating_champion"] = dict(results[downstream_name], champion_score_column="score_operating_champion")
+    predictions(test, test_scores).to_csv(model_dir / "test_predictions.csv", index=False)
+    splits = {}
+    for name, frame in [("train", train), ("validation", validation), ("test", test)]:
+        frame.to_csv(model_dir / f"{name}_split.csv", index=False)
+        splits[name] = {"rows": len(frame), "start": str(frame.event_time.min()), "end": str(frame.event_time.max())}
 
     return {
         "results": results,
+        "validation_metrics": validation_metrics,
+        "splits": splits,
         "best_model_name": downstream_name,
         "best_pr_auc_model_name": best_pr_name,
         "policy_model_name": policy_model_name,
         "model_path": str(model_dir / "operating_champion.joblib"),
+        "validation_predictions_path": str(model_dir / "validation_predictions.csv"),
         "test_predictions_path": str(model_dir / "test_predictions.csv"),
         "train_split_path": str(model_dir / "train_split.csv"),
         "test_split_path": str(model_dir / "test_split.csv"),

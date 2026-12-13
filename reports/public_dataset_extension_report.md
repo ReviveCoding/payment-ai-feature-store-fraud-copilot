@@ -4,24 +4,24 @@ This project is runnable without external downloads, but it includes dataset-spe
 
 ```json
 {
-  "loaded_sources": [
+  "loaded_sources": [],
+  "skipped_sources": [
     {
       "source": "paysim_public",
-      "path": "C:/Users/bjw-0/Downloads/payment-ai-feature-store-fraud-copilot/data/raw/paysim/PS_20174392719_1491204439457_log.csv",
-      "rows": 1250
+      "path": "data/raw/paysim/PS_20174392719_1491204439457_log.csv",
+      "reason": "not configured or not found"
     },
     {
       "source": "baf_public",
-      "path": "C:/Users/bjw-0/Downloads/payment-ai-feature-store-fraud-copilot/data/raw/baf/Base.csv",
-      "rows": 1250
+      "path": "data/raw/baf/Base.csv",
+      "reason": "not configured or not found"
     },
     {
       "source": "ieee_cis_public",
-      "path": "C:/Users/bjw-0/Downloads/payment-ai-feature-store-fraud-copilot/data/raw/ieee_cis/train_transaction.csv",
-      "rows": 1250
+      "path": "data/raw/ieee_cis/train_transaction.csv",
+      "reason": "not configured or not found"
     }
   ],
-  "skipped_sources": [],
   "max_rows_per_source": 1250
 }
 ```

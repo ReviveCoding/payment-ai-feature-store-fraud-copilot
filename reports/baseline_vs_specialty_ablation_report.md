@@ -1,18 +1,18 @@
 # Baseline vs Specialty Ablation Report
 
-This report compares vanilla fraud-risk baselines against specialty reliability upgrades.
+These are test metrics. Model selection, calibration choice, blend weights, envelope thresholds and policy selection are frozen before test evaluation. Only the final serialized policy has measured single-row p95 latency in milliseconds.
 
-| model | pr_auc | roc_auc | precision_at_capacity | recall_at_capacity | fraud_loss_capture_rate | brier | ece | p95_latency_ms_proxy | risk_region_f1_amount |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| logistic_regression | 0.1589 | 0.6446 | 0.1772 | 0.1000 | 0.1518 | 0.4026 | 0.5514 | 0.0008 | nan |
-| random_forest | 0.3808 | 0.7330 | 0.6582 | 0.3714 | 0.7985 | 0.0696 | 0.0375 | 0.0098 | nan |
-| gradient_boosting | 0.3752 | 0.7382 | 0.5949 | 0.3357 | 0.7781 | 0.0722 | 0.0504 | 0.0016 | nan |
-| calibrated_operating_champion | 0.3908 | 0.7431 | 0.6709 | 0.3786 | 0.8310 | 0.0700 | 0.0331 | 0.0117 | nan |
-| selected_operating_champion | 0.3908 | 0.7431 | 0.6709 | 0.3786 | 0.8310 | 0.0700 | 0.0331 | 0.0117 | nan |
-| residual_corrected | 0.4127 | 0.7570 | 0.6709 | 0.3786 | 0.8310 | 0.0701 | 0.0308 | 0.0117 | nan |
-| envelope_pruned | 0.4149 | 0.7613 | 0.6709 | 0.3786 | 0.8310 | 0.0699 | 0.0315 | 0.0117 | 0.7803 |
-| final_operating_policy | 0.4149 | 0.7613 | 0.6709 | 0.3786 | 0.8310 | 0.0699 | 0.0315 | 0.0117 | nan |
+| model                         |   pr_auc |   roc_auc |   precision_at_capacity |   recall_at_capacity |   fraud_loss_capture_rate |   brier |    ece |   p95_latency_ms |   risk_region_f1_amount |
+|:------------------------------|---------:|----------:|------------------------:|---------------------:|--------------------------:|--------:|-------:|-----------------:|------------------------:|
+| logistic_regression           |   0.5194 |    0.7458 |                  0.7188 |               0.4340 |                    0.8443 |  0.1715 | 0.3144 |                  |                         |
+| random_forest                 |   0.4794 |    0.7487 |                  0.6562 |               0.3962 |                    0.8216 |  0.0906 | 0.1458 |                  |                         |
+| gradient_boosting             |   0.4122 |    0.7292 |                  0.5625 |               0.3396 |                    0.7612 |  0.0757 | 0.0518 |                  |                         |
+| calibrated_operating_champion |   0.4683 |    0.7275 |                  0.6562 |               0.3962 |                    0.8210 |  0.0589 | 0.0329 |                  |                         |
+| selected_operating_champion   |   0.4683 |    0.7275 |                  0.6562 |               0.3962 |                    0.8210 |  0.0589 | 0.0329 |                  |                         |
+| residual_corrected            |   0.4843 |    0.7533 |                  0.6875 |               0.4151 |                    0.8410 |  0.0695 | 0.1147 |                  |                         |
+| envelope_pruned               |   0.4832 |    0.7528 |                  0.6875 |               0.4151 |                    0.8410 |  0.0696 | 0.1152 |                  |                  0.8372 |
+| final_operating_policy        |   0.4843 |    0.7533 |                  0.6875 |               0.4151 |                    0.8410 |  0.0695 | 0.1147 |           4.4759 |                         |
 
 ## Interpretation
 
-The project treats improvements broadly: PR-AUC, Precision@review capacity, fraud-loss capture, calibration, and review-burden tradeoffs are all decision-relevant. The final release decision is made through the KPI simulator and release gates rather than a single AUC metric.
+The project treats improvements broadly: PR-AUC, Precision@review capacity, fraud-loss capture, calibration, and review-burden tradeoffs are all decision-relevant. The release gates evaluate the frozen policy and its supporting evidence.

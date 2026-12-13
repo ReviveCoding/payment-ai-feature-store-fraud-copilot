@@ -89,8 +89,7 @@ def main() -> int:
         f"- Audit return code: {audit_code}\n"
         f"- Raw data present: {raw_data_present}\n"
         f"- Large raw files count: {len(raw_large_files)}\n\n"
-        "## Notes\n"
-        + "\n".join(f"- {n}" for n in notes)
+        + ("## Notes\n\n" + "\n".join(f"- {n}" for n in notes) if notes else "All required files and local audit checks passed.")
         + "\n",
         encoding="utf-8",
     )

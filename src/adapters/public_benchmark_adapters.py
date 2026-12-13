@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import gzip
-import json
 from pathlib import Path
 
 import pandas as pd
@@ -38,14 +36,15 @@ def _base_frame(
     if n == 0:
         return pd.DataFrame()
     if time_col and time_col in df.columns:
-        event_time = pd.to_datetime(df[time_col], errors="coerce")
-        if event_time.isna().all():
-            event_time = pd.Timestamp("2025-01-01") + pd.to_timedelta(range(n), unit="m")
+        event_time = pd.Timestamp("2025-01-01") + pd.to_timedelta(pd.to_numeric(df[time_col]), unit="s")
     else:
         event_time = pd.Timestamp("2025-01-01") + pd.to_timedelta(range(n), unit="m")
 
     amount = pd.to_numeric(df[amount_col], errors="coerce").fillna(0).clip(lower=0)
-    label = pd.to_numeric(df[label_col], errors="coerce").fillna(0).astype(int).clip(0, 1)
+    label = pd.to_numeric(df[label_col], errors="raise")
+    if not label.isin([0, 1]).all():
+        raise ValueError("Expected complete binary fraud labels.")
+    label = label.astype(int)
     event_ids = (
         _safe_series(df, event_id_col, None, n).astype(str)
         if event_id_col
@@ -59,17 +58,17 @@ def _base_frame(
     acct = (
         _safe_series(df, account_col, None, n)
         if account_col
-        else pd.Series([i % max(10, min(2500, n // 5 + 1)) for i in range(n)])
+        else pd.Series(range(n))
     )
     device = (
         _safe_series(df, device_col, None, n)
         if device_col
-        else pd.Series([i % max(10, min(600, n // 8 + 1)) for i in range(n)])
+        else pd.Series(range(n))
     )
     cp = (
         _safe_series(df, counterparty_col, None, n)
         if counterparty_col
-        else pd.Series([(i * 7) % max(10, min(3000, n // 4 + 1)) for i in range(n)])
+        else pd.Series(range(n))
     )
 
     out = pd.DataFrame(
@@ -146,7 +145,7 @@ def load_baf(path: str | Path, max_rows: int | None = None) -> pd.DataFrame:
         candidates = [lower.get(c) for c in ["income", "credit_risk_score", "proposed_credit_limit"] if lower.get(c)]
         if candidates:
             vals = pd.to_numeric(df[candidates[0]], errors="coerce").fillna(0).abs()
-            df["_amount_proxy"] = (vals - vals.min() + 1) * 100
+            df["_amount_proxy"] = (vals + 1) * 100
         else:
             df["_amount_proxy"] = 100.0
         amount_col = "_amount_proxy"
@@ -155,10 +154,13 @@ def load_baf(path: str | Path, max_rows: int | None = None) -> pd.DataFrame:
         "baf_public",
         amount_col,
         label_col,
-        account_col=lower.get("customer_age"),
+        account_col=lower.get("account_id"),
         device_col=lower.get("device_os"),
         counterparty_col=lower.get("source"),
     )
+    if "month" in lower:
+        month = pd.to_numeric(df[lower["month"]], errors="raise")
+        out["event_time"] = pd.Timestamp("2025-01-01") + pd.to_timedelta(31 * month, unit="D")
     if "device_os" in lower:
         out["channel"] = df[lower["device_os"]].astype(str).fillna("public_benchmark")
     out["source_file"] = str(Path(path).name)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import platform
 import time
@@ -15,7 +16,6 @@ from pyspark.ml.feature import OneHotEncoder, StringIndexer, VectorAssembler
 from pyspark.ml.functions import vector_to_array
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
-from pyspark.sql.window import Window
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
@@ -52,9 +52,7 @@ def add_features(df):
         "type",
         "amount",
         "oldbalanceOrg",
-        "newbalanceOrig",
         "oldbalanceDest",
-        "newbalanceDest",
         "isFraud",
     ]
     missing = [c for c in required if c not in df.columns]
@@ -66,21 +64,9 @@ def add_features(df):
         .withColumn("step", F.col("step").cast("double"))
         .withColumn("amount", F.col("amount").cast("double"))
         .withColumn("oldbalanceOrg", F.col("oldbalanceOrg").cast("double"))
-        .withColumn("newbalanceOrig", F.col("newbalanceOrig").cast("double"))
         .withColumn("oldbalanceDest", F.col("oldbalanceDest").cast("double"))
-        .withColumn("newbalanceDest", F.col("newbalanceDest").cast("double"))
         .withColumn("label", F.col("isFraud").cast("double"))
         .withColumn("amount_log", F.log1p(F.col("amount")))
-        .withColumn("orig_delta", F.col("oldbalanceOrg") - F.col("newbalanceOrig"))
-        .withColumn("dest_delta", F.col("newbalanceDest") - F.col("oldbalanceDest"))
-        .withColumn(
-            "orig_balance_error",
-            F.abs(F.col("oldbalanceOrg") - F.col("amount") - F.col("newbalanceOrig")),
-        )
-        .withColumn(
-            "dest_balance_error",
-            F.abs(F.col("oldbalanceDest") + F.col("amount") - F.col("newbalanceDest")),
-        )
         .withColumn("zero_orig_before", (F.col("oldbalanceOrg") == 0).cast("double"))
         .withColumn("zero_dest_before", (F.col("oldbalanceDest") == 0).cast("double"))
         .withColumn("high_amount_flag", (F.col("amount") >= 100000).cast("double"))
@@ -90,28 +76,22 @@ def add_features(df):
 
 
 def temporal_split(df):
-    """Stable temporal row-order split.
-
-    PaySim step values can have many ties. On small smoke subsets, quantile-based
-    splitting can produce empty validation/test sets. This preserves temporal order
-    while forcing non-empty 60/20/20 row partitions.
-    """
-    ordered = df.orderBy(F.col("step").asc(), F.col("amount").asc())
-    n = ordered.count()
-    if n < 10:
-        raise ValueError(f"Not enough rows for temporal split: n={n}")
-
-    w = Window.orderBy(F.col("step").asc(), F.col("amount").asc())
-    indexed = ordered.withColumn("__rn", F.row_number().over(w))
-
-    train_end = int(n * 0.60)
-    val_end = int(n * 0.80)
-
-    train = indexed.filter(F.col("__rn") <= train_end).drop("__rn")
-    val = indexed.filter((F.col("__rn") > train_end) & (F.col("__rn") <= val_end)).drop("__rn")
-    test = indexed.filter(F.col("__rn") > val_end).drop("__rn")
-
-    return train, val, test, train_end, val_end
+    """Choose split boundaries by complete PaySim steps, never by amount."""
+    steps = df.groupBy("step").count().orderBy("step").collect()
+    if len(steps) < 3 or steps[0]["step"] is None:
+        raise ValueError("At least three distinct non-null PaySim steps are required.")
+    ends = []
+    count = 0
+    for row in steps:
+        count += row["count"]
+        ends.append(count)
+    train_idx = min(range(len(steps) - 2), key=lambda i: abs(ends[i] - count * 0.60))
+    val_idx = min(range(train_idx + 1, len(steps) - 1), key=lambda i: abs(ends[i] - count * 0.80))
+    train_step, val_step = steps[train_idx]["step"], steps[val_idx]["step"]
+    train = df.filter(F.col("step") <= train_step)
+    val = df.filter((F.col("step") > train_step) & (F.col("step") <= val_step))
+    test = df.filter(F.col("step") > val_step)
+    return train, val, test, ends[train_idx], ends[val_idx]
 
 
 def add_class_weight(train):
@@ -146,13 +126,7 @@ def build_pipeline():
         "amount",
         "amount_log",
         "oldbalanceOrg",
-        "newbalanceOrig",
         "oldbalanceDest",
-        "newbalanceDest",
-        "orig_delta",
-        "dest_delta",
-        "orig_balance_error",
-        "dest_balance_error",
         "zero_orig_before",
         "zero_dest_before",
         "high_amount_flag",
@@ -237,7 +211,7 @@ def capacity_metrics(scored_prob, capacities, summary=None):
     ordered = scored_prob.orderBy(F.desc("score"))
 
     for cap in capacities:
-        k = max(1, int(total_rows * cap))
+        k = max(1, math.ceil(total_rows * cap))
         reviewed = ordered.limit(k).agg(*_fraud_summary()).first()
         reviewed_fraud = reviewed["positive"]
         captured_loss = float(reviewed["loss"] or 0.0)
@@ -354,10 +328,6 @@ def main():
                 "label",
                 "score",
                 "amount_log",
-                "orig_delta",
-                "dest_delta",
-                "orig_balance_error",
-                "dest_balance_error",
             )
             .write.mode("overwrite")
             .partitionBy("type")

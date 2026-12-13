@@ -22,7 +22,7 @@ def precision_recall_at_capacity(y_true, y_score, capacity_fraction: float = 0.0
     y_true = np.asarray(y_true).astype(int)
     y_score = np.asarray(y_score)
     k = max(1, int(np.ceil(len(y_score) * capacity_fraction)))
-    idx = np.argsort(-y_score)[:k]
+    idx = np.argsort(-y_score, kind="stable")[:k]
     preds = np.zeros_like(y_true)
     preds[idx] = 1
     return {
@@ -37,7 +37,7 @@ def fraud_loss_metrics(y_true, y_score, amount, capacity_fraction: float = 0.05)
     y_score = np.asarray(y_score)
     amount = np.asarray(amount, dtype=float)
     k = max(1, int(np.ceil(len(y_score) * capacity_fraction)))
-    idx = np.argsort(-y_score)[:k]
+    idx = np.argsort(-y_score, kind="stable")[:k]
     total_fraud_loss = float((amount * y_true).sum())
     captured = float((amount[idx] * y_true[idx]).sum())
     return {
