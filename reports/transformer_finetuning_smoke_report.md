@@ -1,6 +1,6 @@
 # Transformer / NLP Routing Smoke Report
 
-This report addresses the JD signal around NLP, LLMs, Transformers, and fine-tuning while keeping the core project centered on payment fraud-risk feature stores.
+This smoke test checks the text-routing component of the payment fraud pipeline. The recorded output below describes the run and its scope.
 
 ```json
 {

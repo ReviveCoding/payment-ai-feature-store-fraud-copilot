@@ -27,4 +27,4 @@ Validate a local-runnable payment fraud-risk ML lifecycle using public-style/syn
 
 ## Recommendation
 
-Use this project as an interview and portfolio reference framework. Do not represent it as a deployed production fraud system.
+Use these checks to review the offline fraud pipeline. A production deployment requires separate validation on the intended traffic and operating environment.

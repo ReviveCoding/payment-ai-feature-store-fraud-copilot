@@ -30,11 +30,7 @@ def md_table(df: pd.DataFrame, float_fmt: str = ".4f") -> str:
         return "\n".join(out)
 
 
-def write_core_reports(root: Path, artifacts: dict) -> None:
-    reports = root / "reports"
-    outputs = root / "outputs"
-    reports.mkdir(exist_ok=True)
-
+def _write_feature_store_validation(reports: Path, artifacts: dict) -> None:
     validation = artifacts.get("schema_validation", {})
     feature_validation = artifacts.get("feature_validation", {})
     pit = artifacts.get("pit_validation", {})
@@ -80,6 +76,8 @@ Note: the demo writes Parquet when a Parquet engine is installed; otherwise it w
         encoding="utf-8",
     )
 
+
+def _write_quality_and_backfill(reports: Path, artifacts: dict) -> None:
     data_quality = artifacts.get("data_quality", {})
     backfill_idempotence = artifacts.get("backfill_idempotence", {})
     (reports / "data_quality_and_backfill_report.md").write_text(
@@ -106,6 +104,8 @@ This report hardens the feature pipeline beyond simple row-count checks. It veri
         encoding="utf-8",
     )
 
+
+def _write_dataset_extension(reports: Path, artifacts: dict) -> None:
     public_status = artifacts.get("public_benchmark_status", {})
     (reports / "public_dataset_extension_report.md").write_text(
         f"""
@@ -130,12 +130,14 @@ If these files are not present, `make run-demo` uses generated public-style paym
         encoding="utf-8",
     )
 
+
+def _write_routing_smoke(reports: Path, artifacts: dict) -> None:
     nlp = artifacts.get("nlp_smoke", {})
     (reports / "transformer_finetuning_smoke_report.md").write_text(
         f"""
 # Transformer / NLP Routing Smoke Report
 
-This report addresses the JD signal around NLP, LLMs, Transformers, and fine-tuning while keeping the core project centered on payment fraud-risk feature stores.
+This smoke test checks the text-routing component of the payment fraud pipeline. The recorded output below describes the run and its scope.
 
 ```json
 {json.dumps(nlp, indent=2)}
@@ -149,6 +151,8 @@ The default run is offline-safe. If the `transformers` package and local model w
         encoding="utf-8",
     )
 
+
+def _write_deployment_readiness(reports: Path) -> None:
     (reports / "deployment_readiness.md").write_text(
         """
 # Deployment Readiness Report
@@ -167,6 +171,18 @@ These artifacts demonstrate deployment readiness and platform awareness. They do
         + "\n",
         encoding="utf-8",
     )
+
+
+def write_core_reports(root: Path, artifacts: dict) -> None:
+    reports = root / "reports"
+    outputs = root / "outputs"
+    reports.mkdir(exist_ok=True)
+
+    _write_feature_store_validation(reports, artifacts)
+    _write_quality_and_backfill(reports, artifacts)
+    _write_dataset_extension(reports, artifacts)
+    _write_routing_smoke(reports, artifacts)
+    _write_deployment_readiness(reports)
 
     model_results = artifacts.get("model_results", {})
     specialty = artifacts.get("specialty_metrics", {})
@@ -436,7 +452,7 @@ Validate a local-runnable payment fraud-risk ML lifecycle using public-style/syn
 
 ## Recommendation
 
-Use this project as an interview and portfolio reference framework. Do not represent it as a deployed production fraud system.
+Use these checks to review the offline fraud pipeline. A production deployment requires separate validation on the intended traffic and operating environment.
 """.strip()
         + "\n",
         encoding="utf-8",
