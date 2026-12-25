@@ -117,4 +117,6 @@ Configure optional public benchmark paths in `configs/dataset_sources.yaml` to r
 
 For additional implementation details, see `PROJECT_MANIFEST.md` and the evaluation reports in `reports/`.
 
-[Technical report](TECHNICAL_REPORT.md)
+## Technical report
+
+[PDF](TECHNICAL_REPORT.pdf) · [LaTeX source](TECHNICAL_REPORT.tex) · [Short report](TECHNICAL_REPORT.md)
