@@ -116,3 +116,5 @@ Configure optional public benchmark paths in `configs/dataset_sources.yaml` to r
 - GitHub Actions workflow scaffold under `.github/workflows/local-ci.yml`, plus `pyproject.toml` for Python project metadata and pytest configuration.
 
 For additional implementation details, see `PROJECT_MANIFEST.md` and the evaluation reports in `reports/`.
+
+[Technical report](TECHNICAL_REPORT.md)
