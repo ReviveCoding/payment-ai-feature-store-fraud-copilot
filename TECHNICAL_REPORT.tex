@@ -16,27 +16,33 @@
 \setlength{\tabcolsep}{4.5pt}
 \raggedbottom
 \setlength{\emergencystretch}{3em}
-\newcommand{\sub}[1]{\par\medskip{\large\bfseries\sffamily\color{Ink}#1\par}\nobreak}
+\newcommand{\sub}[1]{\subsection{#1}}
 \newcommand{\kicker}[1]{{\sffamily\bfseries\small\color{Teal}#1\par}\nobreak}
-\newcommand{\chaptertitle}[2]{\newpage\pdfbookmark[0]{#2}{part\thepage}\kicker{#1}\vspace{1pt}{\raggedright\color{Ink}\sffamily\fontsize{21}{24}\selectfont\bfseries #2\par}\vspace{5pt}}
+
 \newcommand{\mathline}[1]{\par\begingroup
 \setlength{\fboxsep}{9pt}\sbox0{$\displaystyle #1$}
 \colorbox{Mist}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][c]{\color{Ink}\ifdim\wd0>.92\linewidth\resizebox{.92\linewidth}{!}{\usebox0}\else\usebox0\fi}}\par\endgroup}
 \newcommand{\entry}[2]{\par\noindent\hangindent=2.7em\hangafter=1\makebox[2.7em][l]{\textsf{\bfseries\color{Muted}#1}}#2\par}
+\setcounter{secnumdepth}{1}
+\clubpenalty=7000\widowpenalty=7000\displaywidowpenalty=7000
 \makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{-2.6ex plus -.6ex minus -.1ex}{.7ex}{\raggedright\color{Ink}\LARGE\sffamily\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{-1.6ex plus -.2ex}{.2ex}{\raggedright\color{Teal}\large\sffamily\bfseries}}
 \def\ps@research{\def\@oddhead{\hbox to\textwidth{\color{Teal}\rule{15pt}{3pt}\hspace{7pt}\small\sffamily\bfseries RESEARCH\hfill\color{Muted}\footnotesize payment-ai-feature-store-fraud-copilot}}
 \def\@oddfoot{\hbox to\textwidth{\sffamily\footnotesize\color{Muted}Jinwoo Bae\hfill Technical report\quad\textcolor{Teal}{\bfseries\thepage}}}
 \let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
 \makeatother
 \pagestyle{research}
 \begin{document}
+
+
 \color{Ink}
 \linespread{1.075}\selectfont
 
 
 \pdfbookmark[0]{What a fraud review queue captures and what it can explain}{opening}
 
-\kicker{01\quad RESEARCH QUESTION}
+\kicker{RESEARCH QUESTION}
 
 {\raggedright\fontsize{25}{28}\selectfont\sffamily\bfseries What a fraud review queue captures and what it can explain\par}
 
@@ -46,11 +52,11 @@
 
 In the generated payment demo, 32 review slots cover 625 test transactions. Capturing a large share of labeled fraud amount is one objective. Producing a supported explanation for an investigation is another. The release decision depends on both.
 
-\sub{Main finding}
+\textsf{\bfseries\color{Teal}Principal finding.}\enspace
 
 The residual policy brings in one additional positive on net. The extra two points of amount capture cannot be assigned to a single transaction without knowing how many cases moved in both directions.
 
-\sub{Time and information}
+\section{Time and information}
 
 The 2,500 generated events divide into 1,375 training, 500 validation and 625 test events. Tied timestamps stay together. Entity histories use only earlier events in the same source. The current transaction's processing duration and final status are unavailable at scoring time. ISO status proxies stay outside the fraud cohort.
 
@@ -67,11 +73,25 @@ Three fixed ranking policies & Fraud amount within 32 reviews & Generated events
 \bottomrule
 \end{tabular}\par\endgroup
 
-\vfill{\small\sffamily\color{Muted}Source revision\quad\href{https://github.com/ReviveCoding/payment-ai-feature-store-fraud-copilot/tree/aef093c90ff15866c0fc8c9147577d41eb106418}{\texttt{aef093c90ff1}}\hfill Recorded evidence \enspace 2\quad Analysis \enspace 3\quad Audit \enspace 4\par}
+
 
 \normalsize
 
-\chaptertitle{02\quad EVIDENCE}{Experimental record}
+
+
+\section{Point-in-time construction of a review candidate}
+
+Each payment has an event identity, source, event time and observed amount. Start the account history at the source boundary. For a payment at $t$ construct the preceding count and amount from the strict prefix. Compute device and beneficiary novelty against the same prefix. Exclude the current outcome, realized processing duration and any status unavailable when the score is issued. The stored training selector also removes the synthetic ISO 20022 stream whose statuses represent workflow events.
+
+\mathline{N_i(t)=\sum_{j:\,a_j=a_i,\ t_j<t}1,\qquad S_i(t)=\sum_{j:\,a_j=a_i,\ t_j<t}A_j .}
+
+A sequential group-by implementation can accidentally let an earlier row inside the same timestamp influence a later one. Aggregate by account and timestamp first, form cumulative totals and then subtract the entire current block. Every payment in the block receives identical prior totals. This is invariant to arbitrary permutations within the timestamp because each sum is commutative and the current block is excluded.
+
+\subsection{Testing an offline feature store}
+
+Create two payments on a new account with the same timestamp and one subsequent payment. Permuting the first two should preserve their histories and give the third a prior count of two. Altering a future failure flag cannot change either earlier score. A historical failure rate needs the time the failure became observable. An earlier event time alone is insufficient if its outcome was delayed.
+
+\section{Results for the specified comparison}
 
 \begingroup 
 
@@ -98,7 +118,70 @@ The three counts follow the policy order in the table up to rounding. At this qu
 
 \endgroup
 
-\chaptertitle{03\quad ANALYSIS}{Counting the amount behind a queue improvement}
+
+
+\section{The three larger benchmark panels}
+
+\par\begingroup\sffamily\footnotesize\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.14094\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.15434\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.14094\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.14094\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.14094\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.14094\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.14094\dimexpr\linewidth-54pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Set & \bfseries\color{Teal} Rule & \bfseries\color{Teal} PR area & \bfseries\color{Teal} ROC area & \bfseries\color{Teal} Precision & \bfseries\color{Teal} Recall & \bfseries\color{Teal} Amount \\
+\midrule
+PAYSIM & Logit & 0.1161 & 0.9167 & 0.0315 & 0.4716 & 0.8897 \\
+PAYSIM & Boost & 0.0566 & 0.6835 & 0.0350 & 0.5240 & 0.1625 \\
+PAYSIM & Enhanced & 0.0855 & 0.8544 & 0.0412 & 0.6164 & 0.6677 \\
+BAF & Logit & 0.0292 & 0.7295 & 0.0274 & 0.1521 & 0.2615 \\
+BAF & Boost & 0.0107 & 0.4998 & 0.0122 & 0.0677 & 0.0685 \\
+BAF & Enhanced & 0.0341 & 0.7240 & 0.0466 & 0.2586 & 0.4508 \\
+IEEE & Logit & 0.0889 & 0.7146 & 0.1013 & 0.1305 & 0.0699 \\
+IEEE & Boost & 0.1320 & 0.7593 & 0.1713 & 0.2206 & 0.2294 \\
+IEEE & Enhanced & 0.1301 & 0.7548 & 0.1693 & 0.2180 & 0.2434 \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+All rows in this table use a 5\% workload. Amount is the share of total labeled fraud loss in the review set. The prediction populations contain 1,272,524 PaySim observations and 60,000 IEEE observations. Their positive fractions differ by more than a factor of ten. A pooled average would give most weight to the largest benchmark and would change the implied prevalence of cases in a queue.
+
+On PaySim the logistic model captures 88.97\% of loss against 66.77\% for the enhanced rule. BAF reverses the order, with 45.08\% versus 26.15\% for logistic. On IEEE the boosted model has slightly higher PR area than the enhanced rule, yet captures less loss at 5\%. Precision-recall area averages a sequence of ordering decisions. Loss capture depends on the dollar amounts in one prefix.
+
+\subsection{Expanding the enhanced policy's review prefix}
+
+\par\begingroup\sffamily\footnotesize\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\dimexpr\linewidth-36pt\relax}>{\raggedright\arraybackslash}p{0.2\dimexpr\linewidth-36pt\relax}>{\raggedright\arraybackslash}p{0.2\dimexpr\linewidth-36pt\relax}>{\raggedright\arraybackslash}p{0.2\dimexpr\linewidth-36pt\relax}>{\raggedright\arraybackslash}p{0.2\dimexpr\linewidth-36pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Benchmark & \bfseries\color{Teal} 1\% capacity & \bfseries\color{Teal} 2\% capacity & \bfseries\color{Teal} 5\% capacity & \bfseries\color{Teal} 10\% capacity \\
+\midrule
+PaySim & 63.71\% & 66.77\% & 66.77\% & 97.65\% \\
+BAF & 17.44\% & 23.35\% & 45.08\% & 66.24\% \\
+IEEE & 11.67\% & 16.79\% & 24.34\% & 36.38\% \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+A flat interval in the rounded PaySim curve contrasts with the subsequent 30.88-point increase. For nested prefixes with nonnegative loss, the incremental share equals the loss on ranks $k+1$ through $k'$ divided by total positive loss. It is nonnegative but need not fall as workload grows. This invalidates a diminishing-return assumption based only on a score sorted by fraud probability.
+
+\subsection{Which objective selects the next case?}
+
+With known amount $A_i$, calibrated risk $p_i$ and common recovery rate, expected recoverable loss is proportional to $A_ip_i$. At equal cost, sorting on that product maximizes conditional expected value by an exchange of adjacent inversions. A queue sorted only by $p_i$ maximizes the expected count under the same assumptions. The two agree when all amounts are equal. Neither argument establishes realized recovery when investigations can fail or overlap.
+
+\section{How many additional positives entered the queue?}
+
+For the enhanced rule the capacity file records the following counts of reviewed positives. The denominator is fixed within each benchmark. These counts make it possible to test whether a flat loss curve is an artifact of rounding.
+
+\par\begingroup\sffamily\footnotesize\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.16667\dimexpr\linewidth-45pt\relax}>{\raggedright\arraybackslash}p{0.16667\dimexpr\linewidth-45pt\relax}>{\raggedright\arraybackslash}p{0.16667\dimexpr\linewidth-45pt\relax}>{\raggedright\arraybackslash}p{0.16667\dimexpr\linewidth-45pt\relax}>{\raggedright\arraybackslash}p{0.16667\dimexpr\linewidth-45pt\relax}>{\raggedright\arraybackslash}p{0.16667\dimexpr\linewidth-45pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Dataset & \bfseries\color{Teal} All positives & \bfseries\color{Teal} 1\% & \bfseries\color{Teal} 2\% & \bfseries\color{Teal} 5\% & \bfseries\color{Teal} 10\% \\
+\midrule
+PaySim & 4,254 & 1,610 & 2,622 & 2,622 & 3,339 \\
+BAF & 901 & 79 & 109 & 233 & 356 \\
+IEEE & 2,330 & 149 & 245 & 508 & 818 \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+The PaySim review list expands from 25,450 to 63,626 rows between 2\% and 5\%. At both capacities the recorded number of positives is 2,622. If the ordering is fixed and prefixes are nested, those 38,176 additional reviews contain no new labeled positives. Moving from 5\% to 10\% then adds 717. For BAF the 2\% to 5\% expansion adds 124 positives in 3,000 positions, about 4.13\% incremental precision. IEEE adds 263 in 1,800 positions, about 14.61\%. Their differing event frequencies preclude combining these marginal returns into a common operational price.
+
+The larger panels evaluate ranking. The five sampled investigation outcomes instead depend on the evidence available to a proposed explanation. To join these endpoints, sample cases within the fixed score prefix and record the inclusion probability of each reviewed case. An audit restricted to uncertain cases cannot estimate the full queue's explanation failure rate without that sampling design.
+
+\section{Counting the amount behind a queue improvement}
 
 Let $Q$ and $R$ denote the residual and reference review sets of size 32. For transaction $i$, set $w_i$ equal to its amount times its binary fraud indicator. Write $W$ for total labeled fraud amount on the test cohort and assume $W>0$.
 
@@ -128,33 +211,27 @@ The capture difference depends only on the two exchange sets. Their sizes match 
 
 The rows are possible overlap patterns, subject to the unavailable joint membership counts. They agree on net capture and differ in dependence on any one case. The monetary denominator refers to generated fraud labels. It excludes any estimated recovery or investigative benefit.
 
-\chaptertitle{04\quad VERIFICATION}{Replaying a capacity constraint}
+
+
+\section{Reproducing the comparison}
 
 \kicker{Audit unit\quad test transaction}
 
 Join by transaction ID after freezing the 32 slots. Reconcile amount totals in one currency precision and verify that no tied timestamp leaks through the feature store. For the five investigated cases, audit whether each supporting field was already known when the explanation was requested.
 
-\sub{Statistical considerations}
-
-A fixed threshold and a fixed workload answer different questions. Let $a_i$ be the review decision, $c_i$ the required capacity and $h_i$ the loss associated with an unresolved case. If $u_i$ is the fraction of that loss prevented by review, a simple accounting check is
-
-\mathline{\sum_i a_i c_i\le B,\qquad H=\sum_i h_i(1-a_i u_i).}
-
-With identical costs, constant unit benefit and perfect review, the score reduces to the count of missed positives. Unequal stakes or review durations break this equivalence. The expression also omits interactions between cases. When service delay alters later outcomes, use the recorded replay to measure those interactions.
-
-To check stability near the boundary, rebuild the queue from the scores using the stored tie rule. Log the last admitted and first excluded case. Reapply the capacity rule in each new cohort if service is allocated by rank. Holding the previously selected records fixed instead estimates performance conditional on that historical selection.
-
 \sub{Release check}
 
 Reconcile the ablation table with the recorded decision. All five sampled investigations abstained for insufficient evidence. The conservative gate counts those flags and blocked release. That rate describes the evidence rule on five examples. It cannot be interpreted as a measured rate of fabricated answers. The larger source-specific benchmark files have different populations and should be evaluated separately.
 
-\chaptertitle{05\quad SOURCES}{Evidence and references}
 
-\sub{payment-ai-feature-store-fraud-copilot}
 
-{\small\sffamily\color{Muted}The repository links below identify the evidence revision. The additional calculations on pages 2 and 3 use the stated inputs and assumptions.\par}
+\section{Study records and references}
+
+\subsection{Source files at the evidence revision}
 
 \begingroup\small\raggedright
+
+
 
 \entry{R1}{\href{https://github.com/ReviveCoding/payment-ai-feature-store-fraud-copilot/blob/aef093c90ff15866c0fc8c9147577d41eb106418/README.md}{Project documentation}}
 
@@ -164,13 +241,29 @@ Reconcile the ablation table with the recorded decision. All five sampled invest
 
 \entry{R4}{\href{https://github.com/ReviveCoding/payment-ai-feature-store-fraud-copilot/blob/aef093c90ff15866c0fc8c9147577d41eb106418/src/feature_store/point_in_time_join.py}{src/\allowbreak{}feature\_\allowbreak{}store/\allowbreak{}point\_\allowbreak{}in\_\allowbreak{}time\_\allowbreak{}join.py}}
 
+
+
+\entry{E1}{\href{https://github.com/ReviveCoding/payment-ai-feature-store-fraud-copilot/blob/aef093c90ff15866c0fc8c9147577d41eb106418/outputs/full_benchmark_operational_summary.csv}{outputs/\allowbreak{}full\_\allowbreak{}benchmark\_\allowbreak{}operational\_\allowbreak{}summary.csv}}
+
+\entry{E2}{\href{https://github.com/ReviveCoding/payment-ai-feature-store-fraud-copilot/blob/aef093c90ff15866c0fc8c9147577d41eb106418/outputs/capacity_sweep_summary.csv}{outputs/\allowbreak{}capacity\_\allowbreak{}sweep\_\allowbreak{}summary.csv}}
+
+\entry{E3}{\href{https://github.com/ReviveCoding/payment-ai-feature-store-fraud-copilot/blob/aef093c90ff15866c0fc8c9147577d41eb106418/reports/model_card.md}{reports/\allowbreak{}model\_\allowbreak{}card.md}}
+
 \endgroup
 
-\sub{Methods and data}
+\subsection{Methods and data}
+
+
 
 The precision-recall literature [M1] concerns the number of recovered events. Calibration [M2] concerns their probabilities. Neither assigns a monetary weight to events. Abstention [M3] enters again when the explanation lacks support.
 
+
+
+\textsf{\color{Teal}[S1]} BAF is a separate benchmark environment. Its proxy labels and amount field require their own interpretation.
+
 \begingroup\small\raggedright
+
+
 
 \entry{M1}{\href{https://doi.org/10.1371/journal.pone.0118432}{T. Saito and M. Rehmsmeier (2015). The Precision-Recall Plot Is More Informative than the ROC Plot When Evaluating Binary Classifiers on Imbalanced Datasets. PLOS ONE. 10.1371/journal.pone.0118432}}
 
@@ -178,9 +271,15 @@ The precision-recall literature [M1] concerns the number of recovered events. Ca
 
 \entry{M3}{\href{https://doi.org/10.1109/TIT.1970.1054406}{C. K. Chow (1970). On optimum recognition error and reject tradeoff. IEEE Transactions on Information Theory. 10.1109/TIT.1970.1054406}}
 
+
+
+\entry{S1}{\href{https://arxiv.org/abs/2211.13358}{Sérgio Jesus et al. (2022). Turning the tables. Biased, imbalanced, dynamic tabular datasets for ML evaluation. NeurIPS Datasets and Benchmarks.}}
+
 \endgroup
 
-\vfill\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+\medskip\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+
+
 
 {\small\sffamily\href{https://github.com/ReviveCoding/payment-ai-feature-store-fraud-copilot}{ReviveCoding / payment-ai-feature-store-fraud-copilot}\par}
 
