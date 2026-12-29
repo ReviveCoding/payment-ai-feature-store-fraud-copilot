@@ -40,7 +40,17 @@ The checked-in demo was rebuilt from 2,500 generated events. It uses 1,375 train
 
 The model, calibration option, residual blend, envelope cutoffs and final policy are selected on validation. The fitted base model and all policy settings are serialized together in `models/final_operating_policy.joblib` by `make run-demo`. The local registry points to this artifact. The test labels are used for reporting and release checks.
 
-The validation-selected residual policy had average precision 0.4843 and captured 84.10% of labeled fraud amount in the top 32 of 625 test cases. The local release decision was BLOCK. All five investigation samples abstained due to insufficient evidence. This gate counts those flags conservatively. The report availability check and unit tests are separate from the release decision.
+The same 32 review slots were available for 625 generated test cases. The residual policy caught one more positive than the operating reference and captured 2.00 percentage points more of the labeled fraud amount. Calibration error increased.
+
+| Policy | Average precision | Queue precision | Fraud amount captured | Calibration error (ECE) |
+| --- | ---: | ---: | ---: | ---: |
+| Logistic regression | 0.5194 | 0.7188 | 84.43% | 0.3144 |
+| Operating reference | 0.4683 | 0.6562 | 82.10% | 0.0329 |
+| Validation-selected residual policy | 0.4843 | 0.6875 | 84.10% | 0.1147 |
+
+[Policy comparison](TECHNICAL_REPORT.md)
+
+The local release decision was BLOCK. All five investigation samples abstained due to insufficient evidence. This gate counts those flags conservatively. The report availability check and unit tests are separate from the release decision.
 
 The committed external benchmark files named `full_benchmark_operational_*`, `capacity_sweep_*` and the timestamped Spark report and registry are historical. Their prior feature or split logic used future information. They do not establish performance for this version. To refresh them, supply the original public datasets in `configs/dataset_sources.yaml` and rerun the operational and capacity scripts for each dataset. Spark requires PySpark and the original PaySim CSV.
 
