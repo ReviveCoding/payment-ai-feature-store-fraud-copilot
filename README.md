@@ -1,8 +1,8 @@
 # Payment AI Feature Store & Fraud-Risk Intelligence Platform
 
-**Subtitle:** Evidence-grounded GenAI investigation and Risk/Compliance validation for payment fraud-risk ML.
+This offline payment fraud demo builds features only from prior events, keeps tied timestamps together and tests review decisions on 2,500 generated transactions. Earlier public-data benchmarks used future information and require a fresh run before their metrics can support this version. [Current demo protocol](TECHNICAL_REPORT.md)
 
-This project is a **local-runnable, AWS-patterned, production-style reference framework** for offline fraud-risk investigation and model evaluation. It demonstrates a payment fraud-risk ML lifecycle:
+The local pipeline follows a payment from the incoming event to an approve, review or block decision and an optional evidence-based investigation.
 
 ```text
 public/proxy fraud data + synthetic ISO 20022 pacs.008/pacs.002
